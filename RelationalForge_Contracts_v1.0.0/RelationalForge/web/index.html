@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="RelationalForge — مولّد ومتحقق للبيانات العلائقية الاصطناعية">
+  <title>RelationalForge | توليد</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="RelationalForge home">
+        <span class="brand-mark">RF</span>
+        <span><strong>RelationalForge</strong><small>منصة توليد البيانات العلائقية</small></span>
+      </a>
+      <div class="workspace-label">مساحة العمل</div>
+      <nav class="steps" aria-label="مراحل العمل">
+        <button class="step active" data-step="source"><span class="step-index">01</span><span><b>مصدر المخطط</b><small>وصف أو SQL</small></span><i>›</i></button>
+        <button class="step" data-step="review"><span class="step-index">02</span><span><b>المراجعة</b><small>فحص واعتماد البنية</small></span><i>›</i></button>
+        <button class="step" data-step="generation"><span class="step-index">03</span><span><b>إعداد التوليد</b><small>البيانات والحالات الحدّية</small></span><i>›</i></button>
+        <button class="step" data-step="results"><span class="step-index">04</span><span><b>النتائج والتحقق</b><small>تقرير SQLite والقواعد</small></span><i>›</i></button>
+        <button class="step" data-step="export"><span class="step-index">05</span><span><b>تصدير الملفات</b><small>SQL · JSON · CSV</small></span><i>›</i></button>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="status-dot"></span>
+        <span><b id="connection-label">الخدمة المحلية</b><small id="connection-state">جارٍ التحقق...</small></span>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div><span class="eyebrow">RELATIONAL TEST DATA WORKSPACE</span><h1 id="page-title">مصدر المخطط</h1></div>
+        <div class="top-actions"><span class="local-pill"><span class="status-dot"></span> معالجة محلية</span><button class="button button-quiet" id="reset-workspace">مساحة جديدة</button></div>
+      </header>
+
+      <section class="notice-bar"><span class="notice-icon">i</span><p>التوليد والتحقق يجريان محلياً داخل محرك Python. لا يُستخدم مزود الذكاء الاصطناعي إلا عند اختيار تحليل الوصف العربي.</p></section>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- SOURCE -->
+      <section class="page active" id="page-source">
+        <div class="hero-card"><div><span class="hero-kicker">ابدأ من متطلباتك الحالية</span><h2>حوّل بنية نظامك إلى بيانات اختبار مترابطة.</h2><p>قدّم وصفاً باللغة العربية، أو مخطط SQL، أو الاثنين معاً لمقارنة المتطلبات بالبنية الحالية.</p></div><div class="hero-graphic" aria-hidden="true"><span>TABLE</span><b>↔</b><span>DATA</span><b>✓</b></div></div>
+        <div class="two-column">
+          <article class="panel">
+            <div class="panel-heading"><div><span class="number-tag">01</span><h3>وصف النظام</h3></div><span class="optional-tag">اختياري</span></div>
+            <label for="description">اكتب وصف النظام ومتطلباته</label>
+            <textarea id="description" rows="8" placeholder="مثال: أريد نظاماً لإدارة مكتبة. يحتوي على مؤلفين وكتب. يمكن للمؤلف كتابة عدة كتب، ويرتبط كل كتاب بمؤلف واحد..."></textarea>
+            <label for="clarifications" class="sub-label">توضيحات إضافية</label>
+            <textarea id="clarifications" rows="3" placeholder="أجب هنا عن أي أسئلة توضيحية ظهرت في تحليل سابق (اختياري)"></textarea>
+            <div class="divider-line"></div>
+            <div class="panel-heading compact"><div><span class="number-tag muted">AI</span><h3>إعدادات مزود الذكاء الاصطناعي</h3></div></div>
+            <div class="form-grid">
+              <div><label for="provider">المزود</label><select id="provider"><option value="groq">Groq</option><option value="gemini">Google Gemini</option></select></div>
+              <div><label for="model">النموذج</label><select id="model"><option>تحميل النماذج...</option></select></div>
+            </div>
+            <label for="api-key">مفتاح API</label><input id="api-key" type="password" autocomplete="off" placeholder="يُستخدم لهذه الجلسة فقط ولا يُحفظ في الملفات">
+            <div class="inline-actions"><button class="button button-secondary button-small" id="test-ai">اختبار الاتصال</button><span class="muted-note">لا يلزم المفتاح لمسار SQL التقليدي.</span></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading"><div><span class="number-tag">02</span><h3>مخطط قاعدة البيانات</h3></div><span class="optional-tag">اختياري</span></div>
+            <label for="template">ابدأ من قالب جاهز</label>
+            <select id="template"><option value="">بدون قالب</option></select>
+            <div class="template-description" id="template-description">اختر قالباً لإدراج SQL جاهز قابل للتعديل.</div>
+            <div class="file-row"><label class="file-button" for="sql-file">رفع ملف SQL</label><span id="file-name">أو اكتب المخطط مباشرة في المحرر أدناه</span><input id="sql-file" type="file" accept=".sql,text/plain" hidden></div>
+            <label for="ddl">SQL DDL</label>
+            <textarea id="ddl" class="code-editor" rows="12" spellcheck="false" placeholder="CREATE TABLE customers (...);&#10;CREATE TABLE orders (...);"></textarea>
+            <div class="editor-footer"><span>يدعم CREATE TABLE والعلاقات والقيود التي يتعرف عليها المحلل.</span><span id="ddl-size">0 حرف</span></div>
+          </article>
+        </div>
+        <div class="action-footer"><div><b>جاهز للانتقال إلى المراجعة؟</b><small>يمكن استخدام وصف النظام أو SQL أو كليهما.</small></div><button class="button button-primary" id="prepare-workspace">تحليل المصدر ومراجعته <span>←</span></button></div>
+      </section>
+
+      <!-- REVIEW -->
+      <section class="page" id="page-review">
+        <div class="section-intro"><div><span class="hero-kicker">المرحلة 02 · مراجعة بشرية</span><h2>راجع البنية قبل اعتمادها.</h2><p>تحقق من أسماء الجداول والأعمدة والعلاقات. لا يبدأ التوليد قبل اعتماد مخطط صالح.</p></div><span class="review-status" id="review-source-status">بانتظار التحليل</span></div>
+        <div id="clarification-panel" class="callout callout-warning" hidden></div>
+        <div id="analysis-summary" class="panel" hidden></div>
+        <div class="two-column review-grid">
+          <article class="panel"><div class="panel-heading"><div><span class="number-tag">A</span><h3>الجداول والأعمدة</h3></div><span class="count-pill" id="table-count">0 جدول</span></div><div id="schema-tables" class="table-list empty-state">قم بتحليل مصدر المخطط أولاً.</div></article>
+          <article class="panel"><div class="panel-heading"><div><span class="number-tag">B</span><h3>العلاقات والقواعد</h3></div></div><div id="schema-relations" class="detail-list empty-state">ستظهر العلاقات بعد التحليل.</div></article>
+        </div>
+        <article class="panel editor-panel"><div class="panel-heading"><div><span class="number-tag">C</span><h3>مخطط SQL للمراجعة</h3></div><span class="optional-tag">قابل للتعديل</span></div><p class="panel-subtitle">سيُحلّل هذا المخطط النهائي ويُستخدم كمصدر وحيد لمحرك التوليد.</p><textarea id="review-ddl" class="code-editor" rows="14" spellcheck="false"></textarea><details class="json-details" id="analysis-json-details"><summary>عرض / تعديل بيانات تحليل الذكاء الاصطناعي (JSON)</summary><textarea id="analysis-json" class="code-editor" rows="14" spellcheck="false"></textarea><small>لا تُقبل التعديلات إلا بعد التحقق من عقد التحليل الداخلي.</small></details></article>
+        <div class="action-footer"><button class="button button-secondary" data-goto="source">رجوع إلى المصدر</button><div><span id="approval-note" class="muted-note">راجع المخطط ثم اعتمده للانتقال.</span><button class="button button-primary" id="approve-workspace">اعتماد المخطط والمتابعة <span>←</span></button></div></div>
+      </section>
+
+      <!-- GENERATION -->
+      <section class="page" id="page-generation">
+        <div class="section-intro"><div><span class="hero-kicker">المرحلة 03 · المحرك المحلي</span><h2>اضبط بيانات الاختبار.</h2><p>يستخدم المحرك المخطط المعتمد لإنشاء سجلات مترابطة، ثم يفحصها فعلياً عبر SQLite.</p></div><span class="review-status success">المخطط معتمد</span></div>
+        <div id="generation-schema-summary" class="metric-grid"></div>
+        <div class="two-column">
+          <article class="panel"><div class="panel-heading"><div><span class="number-tag">01</span><h3>حجم البيانات</h3></div></div><label for="records-count">السجلات الطبيعية لكل جدول</label><div class="range-row"><input id="records-count" type="range" min="1" max="100" value="10"><output id="records-value">10</output></div><div class="range-hints"><span>1 سجل</span><span>100 سجل</span></div><div class="divider-line"></div><label class="toggle-row"><span><b>توليد الحالات الحدّية والمخالفات</b><small>إنشاء قيم صالحة غير معتادة واختبارات مخالفة للقيود المدعومة.</small></span><input type="checkbox" id="edge-mode" checked><i></i></label></article>
+          <article class="panel"><div class="panel-heading"><div><span class="number-tag">02</span><h3>إعادة إنتاج النتائج</h3></div></div><label class="toggle-row"><span><b>استخدام بذرة ثابتة (Seed)</b><small>لإعادة إنتاج تسلسل القيم عند تكرار نفس الإعدادات وإصدارات المكتبات.</small></span><input type="checkbox" id="use-seed"><i></i></label><div class="seed-input"><label for="seed-value">قيمة Seed</label><input type="number" id="seed-value" value="42" step="1" disabled></div><div class="divider-line"></div><label class="toggle-row"><span><b>تطبيق قواعد العمل المتاحة</b><small>القواعد غير المدعومة تظهر صراحة في التقرير ولا تُعامل كمطبقة.</small></span><input type="checkbox" id="use-rules" checked><i></i></label><div class="rule-notes" id="rule-notes"></div></article>
+        </div>
+        <div class="action-footer"><button class="button button-secondary" data-goto="review">العودة للمراجعة</button><button class="button button-primary" id="run-generation">توليد البيانات والتحقق <span>⚙</span></button></div>
+      </section>
+
+      <!-- RESULTS -->
+      <section class="page" id="page-results">
+        <div class="section-intro"><div><span class="hero-kicker">المرحلة 04 · نتائج التحقق</span><h2>نتيجة تشغيل المحرك.</h2><p>السجلات الطبيعية والحالات الحدّية واختبارات المخالفات، مع ملخص التحقق الفعلي.</p></div><span class="review-status" id="overall-status">—</span></div>
+        <div class="metric-grid" id="result-metrics"></div>
+        <article class="panel"><div class="panel-heading"><div><span class="number-tag">01</span><h3>تفاصيل التحقق</h3></div><span class="count-pill" id="detail-count">0 فحص</span></div><div id="validation-summary" class="validation-summary"></div><div class="table-scroll"><table class="data-table"><thead><tr><th>الجدول</th><th>نوع السجل</th><th>الحالة</th><th>نوع الخطأ</th><th>التفاصيل</th></tr></thead><tbody id="validation-rows"></tbody></table></div></article>
+        <div class="two-column">
+          <article class="panel"><div class="panel-heading"><div><span class="number-tag">02</span><h3>ملخص السجلات الصحيحة</h3></div></div><div id="valid-data-preview" class="json-preview"></div></article>
+          <article class="panel"><div class="panel-heading"><div><span class="number-tag">03</span><h3>سجلات اختبار المخالفات</h3></div></div><div id="invalid-data-preview" class="json-preview"></div></article>
+        </div>
+        <div class="action-footer"><button class="button button-secondary" data-goto="generation">تعديل إعدادات التوليد</button><button class="button button-primary" data-goto="export">الانتقال إلى التصدير <span>←</span></button></div>
+      </section>
+
+      <!-- EXPORT -->
+      <section class="page" id="page-export">
+        <div class="section-intro"><div><span class="hero-kicker">المرحلة 05 · مخرجات قابلة للاستخدام</span><h2>صدّر ملفات مشروعك.</h2><p>تحتوي الحزمة على المخطط والبيانات الصحيحة وتقرير التحقق وملفات CSV منفصلة لكل جدول.</p></div><span class="review-status success">جاهز للتصدير</span></div>
+        <div class="export-list">
+          <div class="export-item"><span class="file-type sql">SQL</span><div><b>schema.sql</b><small>المخطط الأصلي الذي اعتمدته وجرى التوليد بناءً عليه.</small></div><span class="file-size">DDL</span></div>
+          <div class="export-item"><span class="file-type sql">SQL</span><div><b>seed.sql</b><small>السجلات الصحيحة فقط، بما فيها حالات الحواف الصالحة. لا يحتوي اختبارات المخالفات.</small></div><span class="file-size">SQL</span></div>
+          <div class="export-item"><span class="file-type json">JSON</span><div><b>data.json</b><small>الإعدادات ومجموعات البيانات والنتائج وبيانات التحقق.</small></div><span class="file-size">JSON</span></div>
+          <div class="export-item"><span class="file-type json">JSON</span><div><b>validation_report.json</b><small>تفاصيل رفض SQLite والقواعد المدعومة وغير المدعومة والحالة الإجمالية.</small></div><span class="file-size">JSON</span></div>
+          <div class="export-item"><span class="file-type csv">CSV</span><div><b>relationalforge_csv.zip</b><small>ملف CSV مستقل لكل جدول، للسجلات الصحيحة فقط.</small></div><span class="file-size">ZIP</span></div>
+        </div>
+        <div class="export-warning"><b>تنبيه حول التحقق</b><p>وجود حالة PARTIALLY_VERIFIED يعني أن بعض قواعد العمل لم تُنفّذ آلياً أو لم تُفعّل. لا تفسّرها على أنها نجاح شامل.</p></div>
+        <div class="action-footer"><button class="button button-secondary" data-goto="results">العودة إلى النتائج</button><button class="button button-primary" id="download-export">تنزيل حزمة التصدير <span>↓</span></button></div>
+      </section>
+      <footer class="app-footer"><span>RelationalForge</span><span>Local-first · Shared Python engine · v2.0</span></footer>
+    </main>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

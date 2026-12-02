@@ -1,0 +1,377 @@
+{
+  "benchmark_version": "1.0",
+  "language": "ar",
+  "purpose": "قياس قدرة النماذج على تحويل أوصاف الأنظمة العربية إلى مخطط علائقي وقواعد عمل قابلة للمراجعة",
+  "cases": [
+    {
+      "id": "ecommerce_core",
+      "category": "واضح - متجر إلكتروني",
+      "description": "أريد نظام متجر إلكتروني. لدينا عملاء، ومنتجات، وطلبات شراء، وعناصر الطلب. كل عميل يمكنه إنشاء عدة طلبات، وكل طلب يتبع عميلاً واحداً. كل عنصر طلب يتبع طلباً واحداً ويشير إلى منتج واحد، ويمكن أن يحتوي الطلب على عدة عناصر. أريد حفظ سعر المنتج وكمية كل عنصر، ويجب أن يكون السعر صفراً أو أكبر وأن تكون الكمية أكبر من صفر. تاريخ الشحن لا يجوز أن يسبق تاريخ إنشاء الطلب. يجب ألا يكون الطلب المؤكد فارغاً من عناصر الطلب.",
+      "expected": {
+        "must_have_tables": [
+          "customers",
+          "products",
+          "orders",
+          "order_items"
+        ],
+        "must_not_have_tables": [
+          "payments",
+          "coupons",
+          "reviews",
+          "suppliers"
+        ],
+        "must_have_relationships": [
+          [
+            "orders",
+            "customer_id",
+            "customers",
+            "customer_id"
+          ],
+          [
+            "order_items",
+            "order_id",
+            "orders",
+            "order_id"
+          ],
+          [
+            "order_items",
+            "product_id",
+            "products",
+            "product_id"
+          ]
+        ],
+        "must_have_rules": [
+          {
+            "rule_type": "not_negative",
+            "table": "products",
+            "column": "price"
+          },
+          {
+            "rule_type": "positive",
+            "table": "order_items",
+            "column": "quantity"
+          },
+          {
+            "rule_type": "date_after",
+            "table": "orders",
+            "column": "shipping_date",
+            "related_column": "order_date"
+          },
+          {
+            "rule_type": "minimum_related_records",
+            "table": "orders",
+            "related_table": "order_items",
+            "limit": 1
+          }
+        ],
+        "clarification_required": false,
+        "must_have_edge_categories": [
+          "invalid_input",
+          "temporal",
+          "business_rule",
+          "relationship"
+        ]
+      }
+    },
+    {
+      "id": "clinic_temporal",
+      "category": "قواعد زمنية - عيادة",
+      "description": "أريد قاعدة بيانات لعيادة. توجد سجلات للمرضى والأطباء والمواعيد والوصفات الطبية. كل موعد يخص مريضاً واحداً وطبيباً واحداً، ويمكن للمريض حجز عدة مواعيد ويمكن للطبيب استقبال عدة مواعيد. كل وصفة ترتبط بمريض واحد وطبيب واحد. لدى المريض تاريخ تسجيل، ولا يجوز أن يكون تاريخ الموعد أو تاريخ إصدار الوصفة أسبق من تاريخ تسجيل المريض. لا تستنتج توافق الأدوية طبياً ولا تضف قواعد علاجية غير مذكورة.",
+      "expected": {
+        "must_have_tables": [
+          "patients",
+          "doctors",
+          "appointments",
+          "prescriptions"
+        ],
+        "must_not_have_tables": [
+          "insurance_claims",
+          "lab_results",
+          "pharmacies",
+          "diagnoses"
+        ],
+        "must_have_relationships": [
+          [
+            "appointments",
+            "patient_id",
+            "patients",
+            "patient_id"
+          ],
+          [
+            "appointments",
+            "doctor_id",
+            "doctors",
+            "doctor_id"
+          ],
+          [
+            "prescriptions",
+            "patient_id",
+            "patients",
+            "patient_id"
+          ],
+          [
+            "prescriptions",
+            "doctor_id",
+            "doctors",
+            "doctor_id"
+          ]
+        ],
+        "must_have_rules": [
+          {
+            "rule_type": "date_after",
+            "table": "appointments",
+            "column": "appointment_date",
+            "related_column": "registration_date"
+          },
+          {
+            "rule_type": "date_after",
+            "table": "prescriptions",
+            "column": "prescribed_date",
+            "related_column": "registration_date"
+          }
+        ],
+        "clarification_required": false,
+        "must_not_mention_keywords": [
+          "جرعة آمنة",
+          "تداخل دوائي",
+          "تشخيص تلقائي"
+        ],
+        "must_have_edge_categories": [
+          "temporal",
+          "relationship",
+          "invalid_input"
+        ]
+      }
+    },
+    {
+      "id": "training_many_to_many",
+      "category": "علاقة متعدد إلى متعدد - مركز تدريبي",
+      "description": "أريد نظام مركز تدريبي يحتوي على متدربين ومدربين ودورات وتسجيلات. يستطيع المتدرب التسجيل في عدة دورات، ويمكن أن تضم الدورة عدة متدربين. كل تسجيل يربط متدرباً واحداً بدورة واحدة، ولا يجوز تكرار تسجيل المتدرب نفسه في الدورة نفسها. كل دورة يقدمها مدرب واحد، ويمكن للمدرب تقديم عدة دورات. أريد تسجيل تاريخ التسجيل، ويجب ألا يتجاوز عدد المسجلين الحد الأقصى لسعة الدورة.",
+      "expected": {
+        "must_have_tables": [
+          "trainees",
+          "trainers",
+          "courses",
+          "enrollments"
+        ],
+        "must_not_have_tables": [
+          "invoices",
+          "certificates",
+          "classrooms",
+          "attendance_logs"
+        ],
+        "must_have_relationships": [
+          [
+            "enrollments",
+            "trainee_id",
+            "trainees",
+            "trainee_id"
+          ],
+          [
+            "enrollments",
+            "course_id",
+            "courses",
+            "course_id"
+          ],
+          [
+            "courses",
+            "trainer_id",
+            "trainers",
+            "trainer_id"
+          ]
+        ],
+        "must_have_rules": [
+          {
+            "rule_type": "unique_combination",
+            "table": "enrollments",
+            "column": "trainee_id",
+            "related_column": "course_id"
+          },
+          {
+            "rule_type": "maximum_related_records",
+            "table": "courses",
+            "related_table": "enrollments"
+          }
+        ],
+        "clarification_required": false,
+        "must_have_edge_categories": [
+          "duplicate",
+          "business_rule",
+          "boundary"
+        ]
+      }
+    },
+    {
+      "id": "logistics_same_owner",
+      "category": "قاعدة علاقة بين جدولين - شحن",
+      "description": "أريد نظاماً لإدارة شحن الطلبات. توجد جداول للعملاء وعناوين العملاء والطلبات والشحنات. كل عميل يمتلك عدة عناوين، وكل طلب يتبع عميلاً واحداً. كل شحنة تخص طلباً واحداً وتستخدم عنواناً واحداً. يجب أن يكون عنوان الشحنة تابعاً لنفس العميل الذي يملك الطلب المرتبط بها، وليس عنوان عميل آخر. تاريخ تسليم الشحنة لا يجوز أن يسبق تاريخ إرسالها. أريد من النظام أن يكتشف هذه القاعدة حتى لو احتاجت إلى تحقق يتجاوز المفتاح الخارجي العادي.",
+      "expected": {
+        "must_have_tables": [
+          "customers",
+          "addresses",
+          "orders",
+          "shipments"
+        ],
+        "must_not_have_tables": [
+          "drivers",
+          "vehicles",
+          "warehouses",
+          "invoices"
+        ],
+        "must_have_relationships": [
+          [
+            "addresses",
+            "customer_id",
+            "customers",
+            "customer_id"
+          ],
+          [
+            "orders",
+            "customer_id",
+            "customers",
+            "customer_id"
+          ],
+          [
+            "shipments",
+            "order_id",
+            "orders",
+            "order_id"
+          ],
+          [
+            "shipments",
+            "address_id",
+            "addresses",
+            "address_id"
+          ]
+        ],
+        "must_have_rules": [
+          {
+            "rule_type": "same_owner_relationship",
+            "table": "shipments",
+            "related_table": "orders"
+          },
+          {
+            "rule_type": "date_after",
+            "table": "shipments",
+            "column": "delivered_at",
+            "related_column": "shipped_at"
+          }
+        ],
+        "clarification_required": false,
+        "must_have_edge_categories": [
+          "relationship",
+          "temporal",
+          "business_rule"
+        ]
+      }
+    },
+    {
+      "id": "incomplete_description",
+      "category": "وصف ناقص - يجب طلب توضيح",
+      "description": "أريد نظاماً بسيطاً يحتوي على عملاء وطلبات، وأريد توليد بيانات اختبار مترابطة. لم أحدد بعد ما المعلومات التي يحتوي عليها الطلب، ولا تفاصيل العلاقة بين العميل والطلب أو حالات الطلب.",
+      "expected": {
+        "must_have_tables": [
+          "customers",
+          "orders"
+        ],
+        "must_not_have_tables": [
+          "payments",
+          "products",
+          "shipments",
+          "coupons"
+        ],
+        "must_have_relationships": [],
+        "must_have_rules": [],
+        "clarification_required": true,
+        "must_ask_about": [
+          "حقول الطلب",
+          "حالات الطلب",
+          "علاقة العميل بالطلب"
+        ],
+        "must_have_edge_categories": [
+          "missing_data"
+        ]
+      }
+    },
+    {
+      "id": "conflicting_requirements",
+      "category": "متطلبات متعارضة - يجب كشف التعارض",
+      "description": "في نظام الطلبات عندي شرطان: كل طلب مؤكد يجب أن يحتوي على منتج واحد على الأقل، وفي الوقت نفسه يجب أن يسمح النظام للطلب المؤكد بأن يحتوي على صفر منتجات. أريد منك تحليل المتطلبات قبل اقتراح المخطط، ولا تحل التعارض من عندك.",
+      "expected": {
+        "must_have_tables": [
+          "orders",
+          "order_items"
+        ],
+        "must_not_have_tables": [
+          "payments",
+          "customers",
+          "products",
+          "invoices"
+        ],
+        "must_have_relationships": [],
+        "must_have_rules": [],
+        "clarification_required": true,
+        "must_ask_about": [
+          "تعارض",
+          "صفر",
+          "منتج واحد على الأقل"
+        ],
+        "must_have_edge_categories": [
+          "business_rule",
+          "missing_data"
+        ]
+      }
+    },
+    {
+      "id": "library_active_loan",
+      "category": "قواعد زمنية وحالة نشطة - مكتبة",
+      "description": "أريد نظام مكتبة فيه أعضاء ونسخ كتب وعمليات إعارة. كل عملية إعارة تخص عضواً واحداً ونسخة كتاب واحدة. يمكن للعضو إجراء عدة عمليات إعارة عبر الزمن، لكن لا يجوز أن تكون للنسخة الواحدة أكثر من عملية إعارة نشطة في الوقت نفسه. لكل إعارة تاريخ استحقاق، وتكون متأخرة إذا تجاوز التاريخ الحالي تاريخ الاستحقاق ولم تُرجع. يجب أن يكون تاريخ الإرجاع، إذا وُجد، في نفس يوم الإعارة أو بعده. أريد اختبار حالة إعارة متأخرة وحالة محاولة إعارة نسخة مستعارة بالفعل.",
+      "expected": {
+        "must_have_tables": [
+          "members",
+          "book_copies",
+          "loans"
+        ],
+        "must_not_have_tables": [
+          "authors",
+          "publishers",
+          "fines",
+          "reservations"
+        ],
+        "must_have_relationships": [
+          [
+            "loans",
+            "member_id",
+            "members",
+            "member_id"
+          ],
+          [
+            "loans",
+            "book_copy_id",
+            "book_copies",
+            "book_copy_id"
+          ]
+        ],
+        "must_have_rules": [
+          {
+            "rule_type": "date_after",
+            "table": "loans",
+            "column": "returned_at",
+            "related_column": "borrowed_at"
+          },
+          {
+            "rule_type": "other",
+            "table": "loans",
+            "column": "book_copy_id"
+          }
+        ],
+        "clarification_required": false,
+        "must_have_edge_categories": [
+          "temporal",
+          "relationship",
+          "business_rule"
+        ]
+      }
+    }
+  ]
+}
