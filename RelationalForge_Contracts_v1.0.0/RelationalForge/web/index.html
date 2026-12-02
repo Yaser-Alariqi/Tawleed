@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,33 +9,34 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#app-main">تجاوز إلى المحتوى</a>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#" aria-label="RelationalForge home">
+      <a class="brand" href="#app-main" aria-label="RelationalForge home">
         <span class="brand-mark">RF</span>
         <span><strong>RelationalForge</strong><small>منصة توليد البيانات العلائقية</small></span>
       </a>
       <div class="workspace-label">مساحة العمل</div>
       <nav class="steps" aria-label="مراحل العمل">
-        <button class="step active" data-step="source"><span class="step-index">01</span><span><b>مصدر المخطط</b><small>وصف أو SQL</small></span><i>›</i></button>
-        <button class="step" data-step="review"><span class="step-index">02</span><span><b>المراجعة</b><small>فحص واعتماد البنية</small></span><i>›</i></button>
+        <button type="button" class="step active" data-step="source" aria-current="step"><span class="step-index">01</span><span><b>مصدر المخطط</b><small>وصف أو SQL</small></span><i>›</i></button>
+        <button type="button" class="step" data-step="review"><span class="step-index">02</span><span><b>المراجعة</b><small>فحص واعتماد البنية</small></span><i>›</i></button>
         <button class="step" data-step="generation"><span class="step-index">03</span><span><b>إعداد التوليد</b><small>البيانات والحالات الحدّية</small></span><i>›</i></button>
         <button class="step" data-step="results"><span class="step-index">04</span><span><b>النتائج والتحقق</b><small>تقرير SQLite والقواعد</small></span><i>›</i></button>
         <button class="step" data-step="export"><span class="step-index">05</span><span><b>تصدير الملفات</b><small>SQL · JSON · CSV</small></span><i>›</i></button>
       </nav>
       <div class="sidebar-foot">
         <span class="status-dot"></span>
-        <span><b id="connection-label">الخدمة المحلية</b><small id="connection-state">جارٍ التحقق...</small></span>
+        <span><b id="connection-label">الخدمة المحلية</b><small id="connection-state" aria-live="polite">جارٍ التحقق...</small></span>
       </div>
     </aside>
 
-    <main class="main-area">
+    <main class="main-area" id="app-main" tabindex="-1">
       <header class="topbar">
         <div><span class="eyebrow">RELATIONAL TEST DATA WORKSPACE</span><h1 id="page-title">مصدر المخطط</h1></div>
-        <div class="top-actions"><span class="local-pill"><span class="status-dot"></span> معالجة محلية</span><button class="button button-quiet" id="reset-workspace">مساحة جديدة</button></div>
+        <div class="top-actions"><button type="button" class="button button-quiet theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="تفعيل الوضع الداكن"><span class="theme-icon" aria-hidden="true">◐</span><span>الوضع الداكن</span></button><span class="local-pill"><span class="status-dot"></span> معالجة محلية</span><button class="button button-quiet" id="reset-workspace">مساحة جديدة</button></div>
       </header>
 
-      <section class="notice-bar"><span class="notice-icon">i</span><p>التوليد والتحقق يجريان محلياً داخل محرك Python. لا يُستخدم مزود الذكاء الاصطناعي إلا عند اختيار تحليل الوصف العربي.</p></section>
+      <section class="notice-bar" role="note"><span class="notice-icon">i</span><p>التوليد والتحقق يجريان محلياً داخل محرك Python. لا يُستخدم مزود الذكاء الاصطناعي إلا عند اختيار تحليل الوصف العربي.</p></section>
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
       <!-- SOURCE -->

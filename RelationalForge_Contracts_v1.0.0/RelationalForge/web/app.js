@@ -12,6 +12,36 @@
   };
   const labels = {source:'مصدر المخطط',review:'المراجعة',generation:'إعداد التوليد',results:'النتائج والتحقق',export:'تصدير الملفات'};
 
+  const themeToggle = $('theme-toggle');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+  function readInitialTheme() {
+    let saved = null;
+    try { saved = window.localStorage.getItem('relationalforge-theme'); } catch (_) {}
+    if (saved === 'light' || saved === 'dark') return saved;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme, persist = false) {
+    const selected = theme === 'dark' ? 'dark' : 'light';
+    const dark = selected === 'dark';
+    document.documentElement.dataset.theme = selected;
+    document.documentElement.style.colorScheme = selected;
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#0b1220' : '#f4f7fb');
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    themeToggle.setAttribute('aria-label', dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن');
+    themeToggle.innerHTML = `<span class="theme-icon" aria-hidden="true">${dark ? '☀' : '◐'}</span><span>${dark ? 'الوضع الفاتح' : 'الوضع الداكن'}</span>`;
+    if (persist) {
+      try { window.localStorage.setItem('relationalforge-theme', selected); } catch (_) {}
+    }
+  }
+
+  applyTheme(readInitialTheme());
+  themeToggle.addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  });
+
+
   async function api(path, options = {}) {
     const response = await fetch(`${API_BASE}${path}`, {
       ...options,
@@ -36,7 +66,12 @@
     if (['results','export'].includes(name) && !state.generation) { toast('نفّذ التوليد والتحقق أولاً.'); return; }
     state.page = name;
     document.querySelectorAll('.page').forEach(node => node.classList.toggle('active', node.id === `page-${name}`));
-    document.querySelectorAll('.step').forEach(node => node.classList.toggle('active', node.dataset.step === name));
+    document.querySelectorAll('.step').forEach(node => {
+      const active = node.dataset.step === name;
+      node.classList.toggle('active', active);
+      if (active) node.setAttribute('aria-current', 'step');
+      else node.removeAttribute('aria-current');
+    });
     $('page-title').textContent = labels[name]; window.scrollTo({top:0,behavior:'smooth'});
     if (name === 'generation') renderGenerationSetup();
     if (name === 'results') renderResults();
