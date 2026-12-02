@@ -8,9 +8,9 @@
     schema: null, ddl: '', generationRules: {}, compilation: null,
     aiAnalysis: null, aiMetadata: null, templateRules: {}, generation: null,
     validation: null, issues: [], overallStatus: null, metrics: null,
-    businessRulesAvailable: false, businessRulesEnabled: true, page: 'source'
+    businessRulesAvailable: false, businessRulesEnabled: true, page: 'dashboard'
   };
-  const labels = {source:'مصدر المخطط',review:'المراجعة',generation:'إعداد التوليد',results:'النتائج والتحقق',export:'تصدير الملفات'};
+  const labels = {dashboard:'لوحة التحكم',source:'مصدر المخطط',review:'مراجعة المخطط','schema-map':'مستكشف العلاقات',generation:'إعداد التوليد',results:'النتائج والتحقق',export:'مركز التصدير'};
 
   const themeToggle = $('theme-toggle');
   const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -62,22 +62,114 @@
   function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function pretty(value) { return JSON.stringify(value, null, 2); }
   function setPage(name) {
-    if (['review','generation','results','export'].includes(name) && !state.schema && name !== 'review') { toast('اعتمد مخططاً صالحاً أولاً.'); return; }
+    if (['generation','results','export','schema-map'].includes(name) && !state.schema) { toast('حلّل مصدر المخطط أولاً حتى تتاح هذه الصفحة.'); return; }
     if (['results','export'].includes(name) && !state.generation) { toast('نفّذ التوليد والتحقق أولاً.'); return; }
     state.page = name;
-    document.querySelectorAll('.page').forEach(node => node.classList.toggle('active', node.id === `page-${name}`));
-    document.querySelectorAll('.step').forEach(node => {
+    document.querySelectorAll('.page').forEach(node => node.classList.toggle('active', node.id === 'page-' + name));
+    document.querySelectorAll('.nav-item').forEach(node => {
       const active = node.dataset.step === name;
       node.classList.toggle('active', active);
-      if (active) node.setAttribute('aria-current', 'step');
+      if (active) node.setAttribute('aria-current', 'page');
       else node.removeAttribute('aria-current');
     });
-    $('page-title').textContent = labels[name]; window.scrollTo({top:0,behavior:'smooth'});
+    $('page-title').textContent = labels[name] || name;
+    $('breadcrumb-current').textContent = labels[name] || name;
+    window.scrollTo({top:0,behavior:'smooth'});
+    if (name === 'dashboard') updateDashboard();
     if (name === 'generation') renderGenerationSetup();
     if (name === 'results') renderResults();
+    if (name === 'schema-map') renderSchemaMap();
   }
-  document.querySelectorAll('.step').forEach(btn => btn.addEventListener('click', () => setPage(btn.dataset.step)));
+  document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setPage(btn.dataset.step)));
   document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => setPage(btn.dataset.goto)));
+  document.querySelectorAll('[data-dashboard-start]').forEach(btn => btn.addEventListener('click', () => {
+    const mode = btn.dataset.dashboardStart;
+    setPage('source');
+    const target = mode === 'ai' ? 'description' : mode === 'template' ? 'template' : 'ddl';
+    $(target).focus();
+  }));
+  document.querySelectorAll('[data-dashboard-continue]').forEach(btn => btn.addEventListener('click', () => setPage(getNextPage())));
+  $('sidebar-new-workspace').addEventListener('click', () => $('reset-workspace').click());
+  $('schema-map-search').addEventListener('input', renderSchemaMap);
+
+
+  function getNextPage() {
+    if (!state.schema) return 'source';
+    if (!state.compilation) return 'review';
+    if (!state.generation) return 'generation';
+    return 'results';
+  }
+
+  function updateDashboard() {
+    const tables = Object.values(state.schema?.tables || {});
+    const relationships = tables.reduce((count, table) => count + (table.foreign_keys || []).length, 0);
+    const columns = tables.reduce((count, table) => count + (table.columns || []).length, 0);
+    const stage = !state.schema ? 'لم تبدأ بعد' : state.generation ? 'اكتمل التوليد' : state.compilation ? 'المخطط معتمد' : 'المخطط جاهز للمراجعة';
+    const note = !state.schema ? 'ابدأ بإدخال وصف النظام أو SQL' : state.generation ? 'نتائج التحقق متاحة للمراجعة' : state.compilation ? 'يمكنك ضبط إعدادات التوليد' : 'راجع بنية الجداول قبل الاعتماد';
+    $('dashboard-stage').textContent = stage;
+    $('dashboard-stage-note').textContent = note;
+    $('dashboard-tables').textContent = state.schema ? tables.length.toLocaleString('en-US') : '—';
+    $('dashboard-tables-note').textContent = state.schema ? columns.toLocaleString('en-US') + ' عمود في المخطط' : 'تظهر بعد تحليل المخطط';
+    const validRecords = state.metrics?.valid_records;
+    $('dashboard-records').textContent = Number.isFinite(validRecords) ? Number(validRecords).toLocaleString('en-US') : '—';
+    $('dashboard-records-note').textContent = state.generation ? 'سجلات طبيعية تم توليدها' : 'لم يتم تشغيل التوليد';
+    const templateCount = Object.keys(state.templates || {}).length;
+    $('dashboard-templates').textContent = templateCount ? templateCount.toLocaleString('en-US') : '—';
+    $('dashboard-templates-note').textContent = templateCount ? 'قوالب متاحة للاستخدام' : 'جارٍ تحميل القوالب';
+    $('dashboard-relationships').textContent = state.schema ? relationships.toLocaleString('en-US') : '—';
+    const continueButton = document.querySelector('[data-dashboard-continue]');
+    if (continueButton) {
+      const next = getNextPage();
+      const nextLabels = {source:'ابدأ بإدخال المخطط',review:'تابع إلى مراجعة المخطط',generation:'تابع إلى إعداد التوليد',results:'اعرض نتائج التحقق'};
+      continueButton.innerHTML = (next === 'source' ? 'ابدأ الآن' : 'متابعة العمل') + ' <span aria-hidden="true">←</span>';
+      continueButton.setAttribute('aria-label', nextLabels[next] || 'متابعة العمل');
+    }
+    const list = $('dashboard-schema-list');
+    if (!tables.length) {
+      list.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">▤</span><b>لا يوجد مخطط بعد</b><small>ابدأ بتحليل SQL أو وصف النظام لتظهر هنا الجداول والعلاقات.</small><button type="button" class="text-action" data-goto="source">إضافة مخطط ←</button></div>';
+    } else {
+      list.innerHTML = tables.slice(0, 5).map((table, index) => {
+        const name = esc(table.name || 'table_' + (index + 1));
+        const count = (table.columns || []).length;
+        const fkCount = (table.foreign_keys || []).length;
+        return '<div class="dashboard-schema-row"><span class="schema-row-index">' + String(index + 1).padStart(2,'0') + '</span><span class="schema-row-table"><b dir="ltr">' + name + '</b><small>' + count + ' عمود</small></span><span class="schema-row-relations">' + fkCount + ' FK</span></div>';
+      }).join('') + (tables.length > 5 ? '<button type="button" class="text-action dashboard-view-all" data-goto="schema-map">عرض ' + (tables.length - 5) + ' جداول إضافية ←</button>' : '');
+    }
+  }
+
+  function renderSchemaMap() {
+    const tables = Object.values(state.schema?.tables || {});
+    const columnCount = tables.reduce((count, table) => count + (table.columns || []).length, 0);
+    const relations = [];
+    tables.forEach(table => (table.foreign_keys || []).forEach(rel => relations.push({table:table.name, column:rel.column, target:rel.referenced_table, targetColumn:rel.referenced_column})));
+    $('schema-map-table-count').textContent = tables.length.toLocaleString('en-US');
+    $('schema-map-column-count').textContent = columnCount.toLocaleString('en-US');
+    $('schema-map-relation-count').textContent = relations.length.toLocaleString('en-US');
+    const query = $('schema-map-search').value.trim().toLowerCase();
+    const matchingTables = tables.filter(table => !query || String(table.name || '').toLowerCase().includes(query) || (table.columns || []).some(col => String(col.name || '').toLowerCase().includes(query)));
+    const canvas = $('schema-map-canvas');
+    if (!tables.length) {
+      canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">⌘</span><b>لا يوجد مخطط لاستكشافه</b><small>حلّل واعتمد مخططًا أولًا حتى تظهر الجداول والعلاقات هنا.</small><button type="button" class="button button-primary button-small" data-goto="source">إضافة مخطط</button></div>';
+    } else if (!matchingTables.length) {
+      canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">⌕</span><b>لا توجد نتائج مطابقة</b><small>جرّب اسم جدول أو عمود آخر.</small></div>';
+    } else {
+      canvas.innerHTML = matchingTables.map((table, index) => {
+        const foreignKeys = table.foreign_keys || [];
+        const fkColumns = new Set(foreignKeys.map(rel => rel.column));
+        const columns = (table.columns || []).map(col => {
+          const isPk = Boolean(col.is_primary_key || col.primary_key);
+          const isFk = fkColumns.has(col.name);
+          const tags = (isPk ? '<span class="column-badge badge-pk">PK</span>' : '') + (isFk ? '<span class="column-badge badge-fk">FK</span>' : '');
+          const nullable = col.nullable ? '<span class="column-null">NULL</span>' : '';
+          return '<div class="schema-column-row"><span class="schema-column-name" dir="ltr">' + esc(col.name) + '</span><span class="schema-column-type" dir="ltr">' + esc(col.sql_type || col.type || 'UNKNOWN') + '</span><span class="schema-column-flags">' + tags + nullable + '</span></div>';
+        }).join('');
+        return '<article class="schema-entity-card"><header><span class="entity-card-mark">▦</span><span class="entity-card-title"><small>TABLE ' + String(index + 1).padStart(2,'0') + '</small><b dir="ltr">' + esc(table.name) + '</b></span><span class="entity-column-count">' + (table.columns || []).length + ' COLS</span></header><div class="schema-column-list">' + columns + '</div><footer><span>' + foreignKeys.length + ' علاقة صادرة</span><span>' + (table.columns || []).length + ' عمود</span></footer></article>';
+      }).join('');
+    }
+    $('schema-map-relations').innerHTML = relations.length ? relations.map((rel,index) =>
+      '<div class="relationship-row"><span class="relationship-index">' + String(index + 1).padStart(2,'0') + '</span><span class="relationship-endpoint"><small>من الجدول</small><b dir="ltr">' + esc(rel.table) + '.' + esc(rel.column) + '</b></span><span class="relationship-connector" aria-label="يرتبط بـ">←</span><span class="relationship-endpoint"><small>إلى الجدول</small><b dir="ltr">' + esc(rel.target) + '.' + esc(rel.targetColumn) + '</b></span><span class="relationship-type">FOREIGN KEY</span></div>'
+    ).join('') : '<div class="empty-state">لا توجد مفاتيح خارجية معرّفة في المخطط الحالي.</div>';
+  }
 
   async function loadMetadata() {
     try {
@@ -85,7 +177,8 @@
       state.providers = providers.providers; state.templates = templates.templates;
       renderModels(); renderTemplates();
       $('connection-state').textContent = 'متصل';
-    } catch (error) { $('connection-state').textContent = 'تعذّر الاتصال'; toast(`تعذّر الاتصال بخدمة API: ${error.message}`); }
+      updateDashboard();
+    } catch (error) { $('connection-state').textContent = 'تعذّر الاتصال'; updateDashboard(); toast(`تعذّر الاتصال بخدمة API: ${error.message}`); }
   }
   function renderModels() {
     const provider = $('provider').value; const config = state.providers[provider]; const select = $('model');
@@ -132,7 +225,7 @@
       state.schema = prepared.schema; state.ddl = ddl; state.aiAnalysis = null; state.aiMetadata = null;
       state.compilation = null; state.generationRules = prepared.mode === 'sql' ? state.templateRules : {};
       state.generation = null; state.validation = null; state.issues = [];
-      renderReview(prepared); setPage('review');
+      renderReview(prepared); updateDashboard(); setPage('review');
       toast('اكتمل تحليل المصدر. راجع المخطط واعتمده قبل التوليد.', true);
     } catch (error) { toast(`تعذّر تحليل المصدر: ${error.message}`); }
     finally { button.disabled = false; button.innerHTML = 'تحليل المصدر ومراجعته <span>←</span>'; }
@@ -210,7 +303,7 @@
       state.aiMetadata = state.metadata;
       state.businessRulesAvailable = Object.keys(state.generationRules).length > 0;
       renderTablesFromSchema(state.schema); renderRelationsFromSchema(state.schema);
-      setPage('generation'); toast('تم اعتماد المخطط بنجاح. محرك التوليد جاهز.', true);
+      updateDashboard(); setPage('generation'); toast('تم اعتماد المخطط بنجاح. محرك التوليد جاهز.', true);
     } catch (error) { toast(`لم يتم اعتماد المخطط: ${error.message}`); }
     finally { button.disabled = false; button.innerHTML='اعتماد المخطط والمتابعة <span>←</span>'; }
   });
@@ -241,7 +334,7 @@
       state.generation = output.generation_result; state.validation = output.validation;
       state.issues = output.business_rule_issues || []; state.overallStatus = output.overall_status;
       state.metrics = output.metrics; state.businessRulesAvailable = output.business_rules_available;
-      state.businessRulesEnabled = output.business_rules_enabled; setPage('results');
+      state.businessRulesEnabled = output.business_rules_enabled; updateDashboard(); setPage('results');
       toast('اكتمل التوليد وفحص البيانات بواسطة SQLite.', true);
     } catch (error) { toast(`فشل التوليد أو التحقق: ${error.message}`); }
     finally { button.disabled = false; button.innerHTML='توليد البيانات والتحقق <span>⚙</span>'; }
@@ -293,8 +386,9 @@
     state.mode='sql'; state.analysis=null; state.metadata=null; state.schema=null; state.ddl='';
     state.generationRules={}; state.compilation=null; state.aiAnalysis=null; state.aiMetadata=null;
     state.generation=null; state.validation=null; state.issues=[]; state.metrics=null; state.templateRules={};
-    updateDDLSize(); setPage('source'); toast('تم إنشاء مساحة عمل جديدة.', true);
+    updateDDLSize(); updateDashboard(); setPage('dashboard'); toast('تم إنشاء مساحة عمل جديدة.', true);
   });
 
   loadMetadata();
+  updateDashboard();
 })();
