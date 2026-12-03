@@ -40,7 +40,7 @@
     const dark = selected === 'dark';
     document.documentElement.dataset.theme = selected;
     document.documentElement.style.colorScheme = selected;
-    if (themeMeta) themeMeta.setAttribute('content', dark ? '#0B1422' : '#F3F6FA');
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#171C18' : '#F4F1E9');
     [themeToggle, welcomeThemeToggle].filter(Boolean).forEach(toggle => {
       toggle.setAttribute('aria-pressed', String(dark));
       toggle.setAttribute('aria-label', dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن');
