@@ -105,7 +105,7 @@
       <section class="page active" id="page-dashboard">
         <div class="dashboard-intro">
           <div class="dashboard-intro-copy"><span class="section-kicker">CURRENT WORKSPACE</span><h2>أكمل بناء مجموعة بياناتك.</h2><p>تابع من آخر خطوة وصلت إليها، أو ابدأ مسارًا جديدًا باستخدام SQL أو وصف النظام.</p></div>
-          <div class="dashboard-intro-actions"><button type="button" class="button button-primary" data-dashboard-start="sql"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 9h8M8 13h5"/></svg> إدخال SQL</button><button type="button" class="button button-secondary" data-dashboard-continue>متابعة العمل <span aria-hidden="true">←</span></button></div>
+          <div class="dashboard-intro-actions"><button type="button" class="button button-primary" data-dashboard-continue>متابعة العمل <span aria-hidden="true">←</span></button><button type="button" class="button button-secondary" data-goto="schema-map">استكشاف المخطط</button></div>
         </div>
         <div class="dashboard-section-head"><div><span class="section-kicker">LIVE OVERVIEW</span><h2>نظرة عامة</h2><p>مؤشرات مباشرة من جلسة العمل الحالية.</p></div><span class="live-indicator"><span></span> تحديث مباشر</span></div>
         <div class="overview-grid">
@@ -114,6 +114,31 @@
           <article class="overview-card"><div class="overview-card-top"><span class="overview-icon icon-green"><svg viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/><circle cx="12" cy="12" r="9"/></svg></span><span class="overview-label">السجلات الصحيحة</span></div><strong class="overview-number" id="dashboard-records">—</strong><small id="dashboard-records-note">لم يتم تشغيل التوليد</small><div class="overview-card-foot"><span class="overview-mini-link" data-goto="results">عرض النتائج ←</span></div></article>
           <article class="overview-card"><div class="overview-card-top"><span class="overview-icon icon-orange"><svg viewBox="0 0 24 24"><path d="M4 7.5h16M7 4.5h10M6 7.5v12h12v-12M9 11h6M9 14.5h6"/></svg></span><span class="overview-label">القوالب الجاهزة</span></div><strong class="overview-number" id="dashboard-templates">—</strong><small id="dashboard-templates-note">قوالب متاحة للاستخدام</small><div class="overview-card-foot"><span class="overview-mini-link" data-dashboard-start="template">ابدأ من قالب ←</span></div></article>
         </div>
+ 
+        <section class="dashboard-entry-strip" aria-labelledby="dashboard-entry-title">
+          <div class="dashboard-entry-heading">
+            <span class="section-kicker">START WITH</span>
+            <h3 id="dashboard-entry-title">ابدأ من المصدر المناسب</h3>
+          </div>
+          <div class="dashboard-entry-actions">
+            <button type="button" class="dashboard-entry-option entry-sql" data-dashboard-start="sql">
+              <span class="entry-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 13h5M8 17h8"/></svg></span>
+              <span class="entry-option-copy"><b>مخطط SQL</b><small>الصق DDL أو ارفع ملفًا</small></span>
+              <span class="entry-option-arrow" aria-hidden="true">←</span>
+            </button>
+            <button type="button" class="dashboard-entry-option entry-ai" data-dashboard-start="ai">
+              <span class="entry-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span>
+              <span class="entry-option-copy"><b>وصف بالعربية</b><small>حوّل المتطلبات إلى بنية</small></span>
+              <span class="entry-option-arrow" aria-hidden="true">←</span>
+            </button>
+            <button type="button" class="dashboard-entry-option entry-template" data-dashboard-start="template">
+              <span class="entry-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10m6-10v10"/></svg></span>
+              <span class="entry-option-copy"><b>قالب جاهز</b><small>ابدأ من نموذج قابل للتعديل</small></span>
+              <span class="entry-option-arrow" aria-hidden="true">←</span>
+            </button>
+          </div>
+        </section>
+
         <div class="dashboard-content-grid">
           <section class="dashboard-panel"><div class="panel-title-row"><div><span class="section-kicker">YOUR WORKFLOW</span><h2>رحلة العمل</h2><p>اتبع الخطوات لبناء مجموعة بيانات قابلة للاختبار.</p></div><span class="workflow-count">05 مراحل</span></div>
             <div class="workflow-list">
@@ -125,13 +150,9 @@
               <button type="button" class="workflow-row" data-goto="export"><span class="workflow-number">05</span><span class="workflow-symbol symbol-slate"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></span><span class="workflow-info"><b>مركز التصدير</b><small>نزّل ملفات SQL وJSON وCSV</small></span><span class="workflow-action">تصدير ←</span></button>
             </div>
           </section>
-          <div class="dashboard-side-stack">
-            <section class="dashboard-panel"><div class="panel-title-row"><div><span class="section-kicker">QUICK START</span><h2>ابدأ بالطريقة المناسبة</h2><p>اختر نقطة البداية الأقرب إلى ما تملكه.</p></div></div>
-              <button type="button" class="quick-start-option" data-dashboard-start="sql"><span class="quick-option-icon quick-sql">SQL</span><span><b>لديّ مخطط SQL</b><small>ألصق DDL أو ارفع ملفًا</small></span><span class="quick-arrow">←</span></button>
-              <button type="button" class="quick-start-option" data-dashboard-start="ai"><span class="quick-option-icon quick-ai"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span><span><b>لديّ وصف باللغة العربية</b><small>حوّل المتطلبات إلى بنية</small></span><span class="quick-arrow">←</span></button>
-              <button type="button" class="quick-start-option" data-dashboard-start="template"><span class="quick-option-icon quick-template"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10m6-10v10"/></svg></span><span><b>أريد استخدام قالب</b><small>ابدأ من نموذج جاهز</small></span><span class="quick-arrow">←</span></button>
-            </section>
-            <section class="dashboard-panel"><div class="panel-title-row"><div><span class="section-kicker">CURRENT SCHEMA</span><h2>المخطط الحالي</h2></div><button type="button" class="text-action" data-goto="schema-map">عرض الكل ←</button></div><div id="dashboard-schema-list" class="dashboard-schema-list"><div class="dashboard-empty"><span class="empty-illustration">▤</span><b>لا يوجد مخطط بعد</b><small>ابدأ بتحليل SQL أو وصف النظام لتظهر هنا الجداول والعلاقات.</small><button type="button" class="text-action" data-goto="source">إضافة مخطط ←</button></div></div><div class="schema-snapshot-footer"><span>علاقات المفاتيح الخارجية</span><b id="dashboard-relationships">—</b></div></section>
+          <div class="dashboard-side-stack dashboard-schema-stack">
+            
+            <section class="dashboard-panel"><div class="panel-title-row"><div><span class="section-kicker">CURRENT SCHEMA</span><h2>المخطط الحالي</h2></div><button type="button" class="text-action" data-goto="schema-map">عرض الكل ←</button></div><div id="dashboard-schema-list" class="dashboard-schema-list"><div class="dashboard-empty"><span class="empty-illustration"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10m6-10v10"/></svg></span><b>لا يوجد مخطط بعد</b><small>ابدأ بتحليل SQL أو وصف النظام لتظهر هنا الجداول والعلاقات.</small><button type="button" class="text-action" data-goto="source">إضافة مخطط ←</button></div></div><div class="schema-snapshot-footer"><span>علاقات المفاتيح الخارجية</span><b id="dashboard-relationships">—</b></div></section>
           </div>
         </div>
       </section>

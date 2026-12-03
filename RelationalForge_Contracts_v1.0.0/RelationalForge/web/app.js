@@ -179,6 +179,13 @@
     setReviewTab(nextTab.dataset.reviewTab);
     nextTab.focus();
   });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const card = event.target instanceof Element ? event.target.closest('[data-schema-table][role="button"]') : null;
+    if (!card) return;
+    event.preventDefault();
+    openSchemaInspector(card.dataset.schemaTable);
+  });
   $('sidebar-new-workspace').addEventListener('click', () => $('reset-workspace').click());
   $('schema-map-search').addEventListener('input', renderSchemaMap);
 
