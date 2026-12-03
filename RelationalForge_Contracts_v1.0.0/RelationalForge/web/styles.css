@@ -1594,3 +1594,31 @@ body{background:var(--page);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){
   .welcome-hero-visual .hero-schema-node:hover{transform:none}
 }
+
+
+/* Schema Explorer UX refinement — contextual search, directional relations and inspector */
+.schema-map-filter-note{margin:-3px 2px 12px;color:var(--muted-strong);font-size:11px;line-height:1.7}
+.schema-entity-card[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft),0 8px 20px rgba(39,43,34,.08)}
+.schema-relationship-layer path{stroke:var(--teal);stroke-width:2.2;stroke-linecap:round;opacity:.86}
+.relationship-table-link{display:inline;max-width:100%;padding:0;border:0;background:transparent;color:var(--ink);text-align:start;cursor:pointer;font:inherit}
+.relationship-table-link b{font:650 12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.relationship-table-link:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.relationship-table-link:focus-visible,.inspector-relation-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.inspector-section{padding:13px 0;border-top:1px solid var(--line)}
+.inspector-section:first-child{border-top:0;padding-top:2px}
+.inspector-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.inspector-section-heading h4{margin:0;color:var(--ink);font-size:12px;font-weight:750}
+.inspector-section-heading>span{color:var(--muted);font:10px ui-monospace,SFMono-Regular,Consolas,monospace}
+.inspector-relation-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.inspector-relation-row+.inspector-relation-row{margin-top:7px}
+.inspector-relation-node,.inspector-relation-link{min-width:0;overflow-wrap:anywhere;color:var(--ink);font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+.inspector-relation-link{padding:0;border:0;background:transparent;text-align:start;cursor:pointer;font-weight:700}
+.inspector-relation-link:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.inspector-relation-direction{color:var(--muted);font-size:10px;white-space:nowrap}
+.inspector-empty{margin:0;padding:10px 12px;border-radius:7px;background:var(--surface-soft);color:var(--muted);font-size:11px;line-height:1.8}
+@media(max-width:620px){
+  .inspector-relation-row{grid-template-columns:minmax(0,1fr);gap:3px}
+  .inspector-relation-direction{font-size:9px}
+  .inspector-relation-direction::after{content:" ↓";color:var(--teal)}
+  .relationship-table-link b{font-size:11px}
+}

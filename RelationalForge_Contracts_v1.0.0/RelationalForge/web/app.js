@@ -11,6 +11,9 @@
     issues: [], overallStatus: null, metrics: null,
     businessRulesAvailable: false, businessRulesEnabled: true, page: 'welcome'
   };
+  let selectedSchemaTable = null;
+  let schemaInspectorTrigger = null;
+
   const labels = {dashboard:'لوحة التحكم',source:'مصدر المخطط',review:'مراجعة المخطط','schema-map':'مستكشف المخطط',generation:'إعداد التوليد',results:'النتائج والتحقق',export:'مركز التصدير'};
 
   const themeToggle = $('theme-toggle');
@@ -159,7 +162,7 @@
     const goto = target.closest('[data-goto]');
     if (goto) { setPage(goto.dataset.goto); return; }
     const schemaCard = target.closest('[data-schema-table]');
-    if (schemaCard) { openSchemaInspector(schemaCard.dataset.schemaTable); return; }
+    if (schemaCard) { openSchemaInspector(schemaCard.dataset.schemaTable, schemaCard); return; }
   });
   document.addEventListener('keydown', event => {
     const currentTab = event.target instanceof Element ? event.target.closest('[data-review-tab]') : null;
@@ -184,7 +187,7 @@
     const card = event.target instanceof Element ? event.target.closest('[data-schema-table][role="button"]') : null;
     if (!card) return;
     event.preventDefault();
-    openSchemaInspector(card.dataset.schemaTable);
+    openSchemaInspector(card.dataset.schemaTable, card);
   });
   $('sidebar-new-workspace').addEventListener('click', () => $('reset-workspace').click());
   $('schema-map-search').addEventListener('input', renderSchemaMap);
@@ -244,20 +247,60 @@
     const tables = Object.values(state.schema?.tables || {});
     const columnCount = tables.reduce((count, table) => count + (table.columns || []).length, 0);
     const relations = [];
-    tables.forEach(table => (table.foreign_keys || []).forEach(rel => relations.push({table:table.name, column:rel.column, target:rel.referenced_table, targetColumn:rel.referenced_column})));
+    tables.forEach(table => (table.foreign_keys || []).forEach(rel => relations.push({
+      table: table.name,
+      column: rel.column,
+      target: rel.referenced_table,
+      targetColumn: rel.referenced_column
+    })));
+
     $('schema-map-table-count').textContent = tables.length.toLocaleString('en-US');
     $('schema-map-column-count').textContent = columnCount.toLocaleString('en-US');
     $('schema-map-relation-count').textContent = relations.length.toLocaleString('en-US');
+
     const query = $('schema-map-search').value.trim().toLowerCase();
-    const matchingTables = tables.filter(table => !query || String(table.name || '').toLowerCase().includes(query) || (table.columns || []).some(col => String(col.name || '').toLowerCase().includes(query)));
+    const matchingTables = tables.filter(table =>
+      !query ||
+      String(table.name || '').toLowerCase().includes(query) ||
+      (table.columns || []).some(col => String(col.name || '').toLowerCase().includes(query))
+    );
+    const matchingNames = new Set(matchingTables.map(table => table.name));
+    const visibleNames = new Set(matchingNames);
+
+    // Keep directly related tables visible so a search result retains its relationship context.
+    if (query) {
+      relations.forEach(rel => {
+        if (matchingNames.has(rel.table)) visibleNames.add(rel.target);
+        if (matchingNames.has(rel.target)) visibleNames.add(rel.table);
+      });
+    }
+
+    const visibleTables = tables.filter(table => visibleNames.has(table.name));
+    const visibleRelations = query
+      ? relations.filter(rel => matchingNames.has(rel.table) || matchingNames.has(rel.target))
+      : relations;
     const canvas = $('schema-map-canvas');
+
+    $('schema-map-filter-note').textContent = query
+      ? (matchingTables.length
+          ? 'نتائج البحث: ' + matchingTables.length + ' جدول، مع إظهار الجداول المرتبطة مباشرةً لتوضيح السياق.'
+          : 'لا توجد جداول أو أعمدة مطابقة لعبارة البحث.')
+      : 'يعرض جميع الجداول (' + tables.length + ') والعلاقات (' + relations.length + ') في المخطط.';
+
+    if (selectedSchemaTable && !visibleNames.has(selectedSchemaTable)) {
+      selectedSchemaTable = null;
+      schemaInspectorTrigger = null;
+      $('schema-table-inspector').hidden = true;
+    }
+
     if (!tables.length) {
       canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">' + iconSvg('database',22) + '</span><b>لا يوجد مخطط لاستكشافه</b><small>حلّل واعتمد مخططًا أولًا حتى تظهر الجداول والعلاقات هنا.</small><button type="button" class="button button-primary button-small" data-goto="source">إضافة مخطط</button></div>';
     } else if (!matchingTables.length) {
       canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">' + iconSvg('search',22) + '</span><b>لا توجد نتائج مطابقة</b><small>جرّب اسم جدول أو عمود آخر.</small></div>';
     } else {
-      canvas.innerHTML = '<svg class="schema-relationship-layer" aria-hidden="true"></svg>' + matchingTables.map((table, index) => {
+      canvas.innerHTML = '<svg class="schema-relationship-layer" aria-hidden="true"></svg>' + visibleTables.map((table, index) => {
         const foreignKeys = table.foreign_keys || [];
+        const incomingCount = relations.filter(rel => rel.target === table.name).length;
         const fkColumns = new Set(foreignKeys.map(rel => rel.column));
         const columns = (table.columns || []).map(col => {
           const isPk = Boolean(col.is_primary_key || col.primary_key);
@@ -266,12 +309,14 @@
           const nullable = col.nullable ? '<span class="column-null">NULL</span>' : '';
           return '<div class="schema-column-row"><span class="schema-column-name" dir="ltr">' + esc(col.name) + '</span><span class="schema-column-type" dir="ltr">' + esc(col.sql_type || col.type || 'UNKNOWN') + '</span><span class="schema-column-flags">' + tags + nullable + '</span></div>';
         }).join('');
-        return '<article class="schema-entity-card" data-schema-table="' + esc(table.name) + '" role="button" tabindex="0" aria-label="عرض تفاصيل الجدول ' + esc(table.name) + '"><header><span class="entity-card-mark">' + iconSvg('table',17) + '</span><span class="entity-card-title"><small>TABLE ' + String(index + 1).padStart(2,'0') + '</small><b dir="ltr">' + esc(table.name) + '</b></span><span class="entity-column-count">' + (table.columns || []).length + ' COLS</span></header><div class="schema-column-list">' + columns + '</div><footer><span>' + foreignKeys.length + ' علاقة صادرة</span><span>' + (table.columns || []).length + ' عمود</span></footer></article>';
+        return '<article class="schema-entity-card" data-schema-table="' + esc(table.name) + '" role="button" tabindex="0" aria-controls="schema-table-inspector" aria-expanded="' + String(selectedSchemaTable === table.name) + '" aria-label="عرض تفاصيل الجدول ' + esc(table.name) + '"><header><span class="entity-card-mark">' + iconSvg('table',17) + '</span><span class="entity-card-title"><small>TABLE ' + String(index + 1).padStart(2,'0') + '</small><b dir="ltr">' + esc(table.name) + '</b></span><span class="entity-column-count">' + (table.columns || []).length + ' COLS</span></header><div class="schema-column-list">' + columns + '</div><footer><span>' + foreignKeys.length + ' صادر</span><span>' + incomingCount + ' وارد</span></footer></article>';
       }).join('');
     }
-    $('schema-map-relations').innerHTML = relations.length ? relations.map((rel,index) =>
-      '<div class="relationship-row"><span class="relationship-index">' + String(index + 1).padStart(2,'0') + '</span><span class="relationship-endpoint"><small>من الجدول</small><b dir="ltr">' + esc(rel.table) + '.' + esc(rel.column) + '</b></span><span class="relationship-connector" aria-label="يرتبط بـ">←</span><span class="relationship-endpoint"><small>إلى الجدول</small><b dir="ltr">' + esc(rel.target) + '.' + esc(rel.targetColumn) + '</b></span><span class="relationship-type">FOREIGN KEY</span></div>'
-    ).join('') : '<div class="empty-state">لا توجد مفاتيح خارجية معرّفة في المخطط الحالي.</div>';
+
+    $('schema-map-relations').innerHTML = visibleRelations.length ? visibleRelations.map((rel,index) =>
+      '<div class="relationship-row"><span class="relationship-index">' + String(index + 1).padStart(2,'0') + '</span><span class="relationship-endpoint"><small>من الجدول</small><button type="button" class="relationship-table-link" data-schema-table="' + esc(rel.table) + '" aria-label="عرض تفاصيل الجدول ' + esc(rel.table) + '"><b dir="ltr">' + esc(rel.table) + '.' + esc(rel.column) + '</b></button></span><span class="relationship-connector" aria-label="يشير إلى">←</span><span class="relationship-endpoint"><small>إلى الجدول</small><button type="button" class="relationship-table-link" data-schema-table="' + esc(rel.target) + '" aria-label="عرض تفاصيل الجدول ' + esc(rel.target) + '"><b dir="ltr">' + esc(rel.target) + '.' + esc(rel.targetColumn) + '</b></button></span><span class="relationship-type">FOREIGN KEY</span></div>'
+    ).join('') : '<div class="empty-state">' + (query ? 'لا توجد علاقات مرتبطة بنتائج البحث.' : 'لا توجد مفاتيح خارجية معرّفة في المخطط الحالي.') + '</div>';
+
     window.requestAnimationFrame(drawSchemaLinks);
   }
 
@@ -279,46 +324,158 @@
     const canvas = $('schema-map-canvas');
     const svg = canvas.querySelector('.schema-relationship-layer');
     if (!svg) return;
+
     const canvasRect = canvas.getBoundingClientRect();
     const width = Math.max(canvas.scrollWidth, canvas.clientWidth);
     const height = Math.max(canvas.scrollHeight, canvas.clientHeight);
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     svg.setAttribute('width', width);
     svg.setAttribute('height', height);
-    const cards = new Map([...canvas.querySelectorAll('[data-schema-table]')].map(card => [card.dataset.schemaTable, card]));
+
+    const cards = new Map([...canvas.querySelectorAll('[data-schema-table].schema-entity-card')]
+      .map(card => [card.dataset.schemaTable, card]));
+    const coordinate = value => Math.round(value * 10) / 10;
     const paths = [];
+
     Object.values(state.schema?.tables || {}).forEach(table => (table.foreign_keys || []).forEach(rel => {
-      const source = cards.get(table.name), target = cards.get(rel.referenced_table);
+      const source = cards.get(table.name);
+      const target = cards.get(rel.referenced_table);
       if (!source || !target) return;
-      const a = source.getBoundingClientRect(), b = target.getBoundingClientRect();
-      const x1 = a.left - canvasRect.left + canvas.scrollLeft + a.width/2;
-      const y1 = a.top - canvasRect.top + canvas.scrollTop + a.height/2;
-      const x2 = b.left - canvasRect.left + canvas.scrollLeft + b.width/2;
-      const y2 = b.top - canvasRect.top + canvas.scrollTop + b.height/2;
-      const bend = Math.max(34, Math.abs(x2-x1)*.34), direction = x2 >= x1 ? 1 : -1;
-      paths.push('<path d="M '+x1+' '+y1+' C '+(x1+bend*direction)+' '+y1+', '+(x2-bend*direction)+' '+y2+', '+x2+' '+y2+'"/>');
+
+      const sourceRect = source.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const a = {
+        left: sourceRect.left - canvasRect.left + canvas.scrollLeft,
+        top: sourceRect.top - canvasRect.top + canvas.scrollTop,
+        width: sourceRect.width,
+        height: sourceRect.height
+      };
+      const b = {
+        left: targetRect.left - canvasRect.left + canvas.scrollLeft,
+        top: targetRect.top - canvasRect.top + canvas.scrollTop,
+        width: targetRect.width,
+        height: targetRect.height
+      };
+
+      let path;
+      if (source === target) {
+        const startX = a.left + a.width * .72;
+        const endX = a.left + a.width * .28;
+        const edgeY = a.top - 7;
+        const loopHeight = Math.max(34, Math.min(68, a.width * .22));
+        path = 'M ' + coordinate(startX) + ' ' + coordinate(edgeY) +
+          ' C ' + coordinate(startX) + ' ' + coordinate(edgeY - loopHeight) +
+          ', ' + coordinate(endX) + ' ' + coordinate(edgeY - loopHeight) +
+          ', ' + coordinate(endX) + ' ' + coordinate(edgeY);
+      } else {
+        const sourceX = a.left + a.width / 2;
+        const sourceY = a.top + a.height / 2;
+        const targetX = b.left + b.width / 2;
+        const targetY = b.top + b.height / 2;
+        const dx = targetX - sourceX;
+        const dy = targetY - sourceY;
+
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          const direction = dx >= 0 ? 1 : -1;
+          const startX = direction > 0 ? a.left + a.width + 7 : a.left - 7;
+          const endX = direction > 0 ? b.left - 7 : b.left + b.width + 7;
+          const startY = sourceY;
+          const endY = targetY;
+          const bend = Math.max(32, Math.min(96, Math.abs(endX - startX) * .38));
+          path = 'M ' + coordinate(startX) + ' ' + coordinate(startY) +
+            ' C ' + coordinate(startX + bend * direction) + ' ' + coordinate(startY) +
+            ', ' + coordinate(endX - bend * direction) + ' ' + coordinate(endY) +
+            ', ' + coordinate(endX) + ' ' + coordinate(endY);
+        } else {
+          const direction = dy >= 0 ? 1 : -1;
+          const startY = direction > 0 ? a.top + a.height + 7 : a.top - 7;
+          const endY = direction > 0 ? b.top - 7 : b.top + b.height + 7;
+          const startX = sourceX;
+          const endX = targetX;
+          const bend = Math.max(32, Math.min(96, Math.abs(endY - startY) * .38));
+          path = 'M ' + coordinate(startX) + ' ' + coordinate(startY) +
+            ' C ' + coordinate(startX) + ' ' + coordinate(startY + bend * direction) +
+            ', ' + coordinate(endX) + ' ' + coordinate(endY - bend * direction) +
+            ', ' + coordinate(endX) + ' ' + coordinate(endY);
+        }
+      }
+
+      paths.push('<path d="' + path + '" marker-end="url(#schema-relation-arrow)"><title>' +
+        esc(table.name + '.' + rel.column + ' يشير إلى ' + rel.referenced_table + '.' + rel.referenced_column) +
+        '</title></path>');
     }));
-    svg.innerHTML = paths.join('');
+
+    svg.innerHTML = '<defs><marker id="schema-relation-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--teal)"/></marker></defs>' + paths.join('');
   }
-  function openSchemaInspector(tableName) {
-    const table = Object.values(state.schema?.tables || {}).find(item => item.name === tableName);
+
+  function openSchemaInspector(tableName, trigger = null) {
+    const allTables = Object.values(state.schema?.tables || {});
+    const table = allTables.find(item => item.name === tableName);
     if (!table) return;
+
+    if (trigger && !$('schema-table-inspector').contains(trigger)) schemaInspectorTrigger = trigger;
+    selectedSchemaTable = tableName;
+    document.querySelectorAll('.schema-entity-card[aria-expanded]').forEach(card => {
+      card.setAttribute('aria-expanded', String(card.dataset.schemaTable === tableName));
+    });
+
     $('schema-inspector-title').textContent = table.name;
     const columns = (table.columns || []).map(column => {
       const badges = [];
       if (column.is_primary_key || column.primary_key) badges.push('PK');
       if ((table.foreign_keys || []).some(rel => rel.column === column.name)) badges.push('FK');
       if (column.nullable) badges.push('NULL');
-      return '<div class="inspector-column"><code dir="ltr">'+esc(column.name)+'</code><span dir="ltr">'+esc(column.sql_type || column.type || 'UNKNOWN')+(badges.length?' · '+badges.join(' · '):'')+'</span></div>';
+      else if (column.nullable === false) badges.push('NOT NULL');
+      return '<div class="inspector-column"><code dir="ltr">' + esc(column.name) + '</code><span dir="ltr">' +
+        esc(column.sql_type || column.type || 'UNKNOWN') + (badges.length ? ' · ' + badges.join(' · ') : '') +
+        '</span></div>';
     }).join('');
-    $('schema-inspector-content').innerHTML = '<div class="inspector-column-list">'+(columns || '<div class="empty-state">لا توجد أعمدة.</div>')+'</div>';
+
+    const outgoing = (table.foreign_keys || []).map(rel =>
+      '<div class="inspector-relation-row"><span class="inspector-relation-node" dir="ltr">' +
+      esc(table.name + '.' + rel.column) + '</span><span class="inspector-relation-direction">يشير إلى</span>' +
+      '<button type="button" class="inspector-relation-link" data-schema-table="' + esc(rel.referenced_table) +
+      '" aria-label="فتح الجدول ' + esc(rel.referenced_table) + '">' +
+      esc(rel.referenced_table + '.' + rel.referenced_column) + '</button></div>'
+    ).join('');
+
+    const incoming = [];
+    allTables.forEach(sourceTable => (sourceTable.foreign_keys || []).forEach(rel => {
+      if (rel.referenced_table === table.name) {
+        incoming.push(
+          '<div class="inspector-relation-row"><button type="button" class="inspector-relation-link" data-schema-table="' +
+          esc(sourceTable.name) + '" aria-label="فتح الجدول ' + esc(sourceTable.name) + '">' +
+          esc(sourceTable.name + '.' + rel.column) + '</button><span class="inspector-relation-direction">يشير إلى</span>' +
+          '<span class="inspector-relation-node" dir="ltr">' +
+          esc(table.name + '.' + rel.referenced_column) + '</span></div>'
+        );
+      }
+    }));
+
+    const section = (title, count, content, emptyText) =>
+      '<section class="inspector-section"><div class="inspector-section-heading"><h4>' + title +
+      '</h4><span>' + count + '</span></div>' +
+      (content || '<p class="inspector-empty">' + emptyText + '</p>') + '</section>';
+
+    $('schema-inspector-content').innerHTML =
+      section('الأعمدة والقيود', (table.columns || []).length + ' عمود',
+        '<div class="inspector-column-list">' + (columns || '<div class="empty-state">لا توجد أعمدة.</div>') + '</div>',
+        'لا توجد أعمدة.') +
+      section('العلاقات الصادرة', outgoing.length + ' علاقة', outgoing,
+        'هذا الجدول لا يشير إلى جداول أخرى بمفاتيح خارجية.') +
+      section('العلاقات الواردة', incoming.length + ' علاقة', incoming.join(''),
+        'لا توجد جداول أخرى تشير إلى هذا الجدول.');
+
     $('schema-table-inspector').hidden = false;
+    window.requestAnimationFrame(() => $('schema-table-inspector').scrollIntoView({behavior:'smooth',block:'nearest'}));
   }
-  $('close-schema-inspector').addEventListener('click', () => { $('schema-table-inspector').hidden = true; });
-  $('schema-map-canvas').addEventListener('keydown', event => {
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-schema-table]')) {
-      event.preventDefault(); openSchemaInspector(event.target.dataset.schemaTable);
-    }
+  $('close-schema-inspector').addEventListener('click', () => {
+    $('schema-table-inspector').hidden = true;
+    document.querySelectorAll('.schema-entity-card[aria-expanded]').forEach(card => card.setAttribute('aria-expanded', 'false'));
+    selectedSchemaTable = null;
+    const trigger = schemaInspectorTrigger;
+    schemaInspectorTrigger = null;
+    if (trigger?.isConnected) trigger.focus({preventScroll:true});
   });
   window.addEventListener('resize', () => window.requestAnimationFrame(drawSchemaLinks));
 
