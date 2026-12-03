@@ -479,3 +479,232 @@ pre,.json-preview{border-radius:11px;line-height:1.9}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   RelationalForge · final product polish
+   A single authoritative layer for type, surfaces, interaction
+   and semantic validation states. Keeps the existing UI hooks.
+   ───────────────────────────────────────────────────────────── */
+:root{
+  --font-sans:"Segoe UI Variable","Segoe UI","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+  --surface-elevated:#FFFFFF;
+  --info:#2563EB;
+  --info-soft:#EAF2FF;
+  --success-soft:#EAF6EF;
+  --warning-soft:#FFF4E6;
+  --danger-soft:#FDEDEE;
+  --focus-ring:rgba(37,99,235,.34);
+}
+[data-theme=dark]{
+  --surface-elevated:#18283D;
+  --info:#8BB8FF;
+  --info-soft:#1A3152;
+  --success-soft:#17382F;
+  --warning-soft:#3A2D1D;
+  --danger-soft:#3C222B;
+  --focus-ring:rgba(105,162,255,.42);
+}
+html{font-size:14px;text-size-adjust:100%}
+body{
+  font-family:var(--font-sans);
+  font-size:14px;
+  line-height:1.85;
+  letter-spacing:normal;
+  font-kerning:normal;
+  text-rendering:optimizeLegibility;
+}
+button,input,select,textarea{font-family:var(--font-sans)}
+p{line-height:1.9}
+h1,h2,h3,h4,h5,h6{line-height:1.55;letter-spacing:normal}
+.page-heading-block h2{font-size:clamp(20px,2.1vw,24px);font-weight:800}
+.topbar h1{font-size:clamp(19px,2vw,24px);font-weight:800}
+.dashboard-intro-copy h2{font-size:clamp(18px,2vw,22px);font-weight:800}
+.workspace-card-heading h3,.panel-title-row h2,.dashboard-section-head h2{font-weight:750}
+.workflow-info b,.overview-label,.metric-card small,.detail-card b{letter-spacing:normal}
+.welcome-hero h1{letter-spacing:normal;line-height:1.55;font-weight:800}
+.welcome-section-heading h2,.welcome-final-cta h2{letter-spacing:normal}
+.section-kicker,.card-overline,.welcome-eyebrow{
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+  letter-spacing:.1em;
+}
+[dir="auto"]{unicode-bidi:plaintext}
+[dir="ltr"]{unicode-bidi:isolate}
+code,pre,.code-editor,.json-preview,
+.schema-column-name,.schema-column-type,.entity-card-title b,
+.inspector-column code,.nav-step-number,.entity-column-count{
+  font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  font-variant-numeric:tabular-nums lining-nums;
+}
+code,pre,.code-editor,.json-preview{direction:ltr;unicode-bidi:isolate}
+button:focus-visible,a:focus-visible,input:focus-visible,
+select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible{
+  outline:3px solid var(--focus-ring);
+  outline-offset:3px;
+}
+
+/* Surfaces are differentiated by purpose, not all elevated equally. */
+.workspace-card,.dashboard-panel,.overview-card,.capability-card,
+.schema-entity-card,.welcome-step,.schema-table-inspector,
+.metric-card,.detail-card,.finding-item{
+  border-color:var(--line);
+  box-shadow:none;
+}
+.workspace-card,.dashboard-panel,.overview-card,.capability-card,
+.schema-entity-card,.schema-table-inspector{
+  background:var(--surface);
+}
+.workspace-card{border-radius:var(--radius-md);padding:22px}
+.dashboard-panel{border-radius:var(--radius-md);padding:21px}
+.overview-card{
+  position:relative;
+  min-height:150px;
+  border-radius:var(--radius-md);
+  padding:18px 19px 15px;
+  transition:border-color .16s,background .16s,transform .16s;
+}
+.overview-card:hover{
+  border-color:var(--line-strong);
+  background:var(--surface-elevated);
+  transform:translateY(-1px);
+  box-shadow:var(--shadow);
+}
+.capability-card{
+  border-radius:var(--radius-lg);
+  background:var(--surface);
+  padding:25px;
+  transition:border-color .18s,transform .18s,box-shadow .18s;
+}
+.capability-card:hover{
+  border-color:color-mix(in srgb,var(--accent) 28%,var(--line));
+  box-shadow:var(--shadow);
+  transform:translateY(-2px);
+}
+.welcome-step{
+  border-radius:var(--radius-md);
+  background:var(--surface-soft);
+}
+.schema-entity-card{
+  border-radius:var(--radius-md);
+  border-color:var(--line);
+  box-shadow:none;
+  transition:border-color .16s,box-shadow .16s,transform .16s;
+}
+.schema-entity-card:hover,.schema-entity-card:focus-visible{
+  border-color:var(--accent);
+  box-shadow:var(--shadow);
+}
+.metric-card{
+  border-radius:var(--radius-md);
+  background:var(--surface-soft);
+}
+.detail-card,.finding-item{
+  border-radius:var(--radius-sm);
+  background:var(--surface-soft);
+}
+.review-overview-note,.privacy-note{
+  border-color:color-mix(in srgb,var(--teal) 24%,var(--line));
+}
+.dashboard-intro{
+  border-inline-start:3px solid var(--teal);
+  box-shadow:none;
+}
+.dashboard-panel:hover,.workspace-card:hover{
+  border-color:var(--line-strong);
+  box-shadow:none;
+}
+
+/* Buttons and controls: clear hierarchy and predictable states. */
+.button-primary{box-shadow:0 2px 7px rgba(37,99,235,.14)}
+.button-primary:hover{box-shadow:0 5px 12px rgba(37,99,235,.18)}
+.button-secondary,.button-quiet,.button-outline-light{
+  box-shadow:none;
+}
+.button:active,.icon-action:active,.source-mode-button:active,.review-tab:active{
+  transform:translateY(1px);
+}
+button:disabled,.button:disabled{
+  cursor:not-allowed;
+  opacity:.52;
+  filter:none;
+  box-shadow:none;
+}
+input:not([type=checkbox]):not([type=range]),select,textarea{
+  border-color:var(--line-strong);
+  background:var(--surface);
+  color:var(--ink);
+}
+input:not([type=checkbox]):not([type=range]):focus,
+select:focus,textarea:focus{
+  border-color:var(--accent);
+  outline:3px solid var(--focus-ring);
+  outline-offset:1px;
+}
+.validation-search input{
+  min-height:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  outline:0;
+}
+textarea.code-editor{
+  background:var(--code)!important;
+  color:#DCE7F8!important;
+}
+.source-mode-picker,.review-tabs{
+  background:var(--surface);
+}
+.source-mode-button,.review-tab{white-space:nowrap}
+
+/* Validation: the five outcomes remain semantically distinct. */
+.status-label{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:25px;
+  padding:4px 9px;
+  border-radius:7px;
+  font:600 10px/1.4 var(--font-sans);
+  white-space:nowrap;
+}
+.status-label.success{background:var(--success-soft);color:var(--green)}
+.status-label.expected{background:var(--warning-soft);color:var(--orange)}
+.status-label.failed,.status-label.unexpected-success{background:var(--danger-soft);color:var(--red)}
+.status-label.unverified-failure{background:var(--info-soft);color:var(--info)}
+[data-theme=dark] .status-label.success{background:var(--success-soft);color:#72D9A7}
+[data-theme=dark] .status-label.expected{background:var(--warning-soft);color:#F4C06F}
+[data-theme=dark] .status-label.failed,
+[data-theme=dark] .status-label.unexpected-success{background:var(--danger-soft);color:#FF9AA3}
+[data-theme=dark] .status-label.unverified-failure{background:var(--info-soft);color:#A7CAFF}
+.export-warning,.callout-warning{
+  border-color:color-mix(in srgb,var(--orange) 30%,var(--line));
+  background:var(--warning-soft);
+  color:var(--muted-strong);
+}
+[data-theme=dark] .export-warning,[data-theme=dark] .callout-warning{
+  border-color:#73552E;
+  background:var(--warning-soft);
+  color:#E8C58C;
+}
+
+/* RTL and narrow layouts retain the same hierarchy without clipping. */
+.schema-column-name,.schema-column-type,.entity-card-title b{
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+.validation-controls,.dashboard-intro-actions{min-width:0}
+@media(max-width:760px){
+  .workspace-card{padding:17px}
+  .dashboard-panel{padding:17px}
+  .capability-card{padding:20px}
+  .welcome-step{padding:15px}
+  .dashboard-intro{border-inline-start-width:2px}
+}
+@media(max-width:520px){
+  .overview-card{min-height:136px;padding:14px}
+  .overview-card>strong{font-size:clamp(18px,5vw,21px)}
+  .page-heading-block h2{font-size:21px}
+  .topbar h1{font-size:20px}
+  .status-label{font-size:9px;padding-inline:7px}
+}

@@ -491,17 +491,28 @@
     });
     $('detail-count').textContent = filtered.length + ' من ' + details.length + ' فحص';
     $('validation-rows').innerHTML = filtered.slice(0,300).map(item => {
-      const rowClass = item.status === 'SUCCESS' ? 'success' : item.status === 'EXPECTED_FAILURE' ? 'expected' : 'failed';
-      const label = item.status === 'EXPECTED_FAILURE' ? 'فشل متوقع' : item.status;
-      const title = item.status === 'EXPECTED_FAILURE' ? 'رفض متوقع لسجل اختبار غير صالح' : item.message || item.status;
-      return '<tr><td dir="ltr">'+esc(item.table)+'</td><td>'+esc(item.record_type)+'</td><td><span class="status-label '+rowClass+'" title="'+esc(title)+'">'+esc(label)+'</span></td><td>'+esc(item.error_type || '—')+'</td><td>'+esc(item.message || '—')+'</td></tr>';
+      const statusMeta = {
+        SUCCESS: {label:'نجاح', className:'success'},
+        EXPECTED_FAILURE: {label:'فشل متوقع', className:'expected'},
+        UNEXPECTED_FAILURE: {label:'فشل غير متوقع', className:'failed'},
+        UNEXPECTED_SUCCESS: {label:'نجاح غير متوقع', className:'unexpected-success'},
+        UNVERIFIED_FAILURE: {label:'فشل غير مثبت', className:'unverified-failure'},
+        NOT_VERIFIED: {label:'غير متحقق', className:'unverified-failure'}
+      };
+      const meta = statusMeta[item.status];
+      const rowClass = meta?.className || 'failed';
+      const label = meta?.label || item.status;
+      const title = item.status === 'EXPECTED_FAILURE'
+        ? 'فشل متوقع: رفض سجل اختبار غير صالح'
+        : [item.status, item.message].filter(Boolean).join(' — ');
+      return '<tr><td dir="ltr">'+esc(item.table)+'</td><td>'+esc(item.record_type)+'</td><td><span class="status-label '+rowClass+'" data-status="'+esc(item.status)+'" title="'+esc(title)+'">'+esc(label)+'</span></td><td>'+esc(item.error_type || '—')+'</td><td>'+esc(item.message || '—')+'</td></tr>';
     }).join('') || '<tr><td colspan="5">لا توجد نتائج مطابقة لعوامل التصفية.</td></tr>';
   }
   $('validation-search').addEventListener('input', event => { state.validationSearch=event.target.value; renderValidationRows(); });
   $('validation-status-filter').addEventListener('change', event => { state.validationStatus=event.target.value; renderValidationRows(); });
 
   function renderResults() {
-    const statusMap = {SUCCESS:'تم التحقق بنجاح',PARTIALLY_VERIFIED:'تحقق جزئي',EXPECTED_FAILURE:'مخالفات متوقعة',UNEXPECTED_FAILURE:'إخفاق غير متوقع',NOT_VERIFIED:'لم يكتمل التحقق'};
+    const statusMap = {SUCCESS:'تم التحقق بنجاح',PARTIALLY_VERIFIED:'تحقق جزئي',EXPECTED_FAILURE:'مخالفات متوقعة',UNEXPECTED_FAILURE:'إخفاق غير متوقع',UNEXPECTED_SUCCESS:'نجاح غير متوقع',UNVERIFIED_FAILURE:'فشل غير مثبت',NOT_VERIFIED:'لم يكتمل التحقق'};
     const status = state.overallStatus || 'UNKNOWN'; $('overall-status').textContent = statusMap[status] || status;
     $('overall-status').className = `review-status ${status==='SUCCESS'?'success':''}`;
     const metrics = state.metrics || {}; const items = [
