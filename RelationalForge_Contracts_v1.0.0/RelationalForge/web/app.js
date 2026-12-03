@@ -27,7 +27,13 @@
       database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
       table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10m6-10v10"/>',
       search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/>',
-      info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'
+      info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+      eye:'<path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/>',
+      eyeOff:'<path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3 3.6M6.2 6.8C3.8 8.3 2.5 12 2.5 12s3.4 6 9.5 6c1.1 0 2.1-.2 3-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+      check:'<path d="m5 12 4.2 4.2L19 6.5"/>',
+      alert:'<path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
+      loader:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/>'
+'
     };
     return '<svg class="ui-icon" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true" focusable="false">' + (paths[name] || paths.info) + '</svg>';
   }
@@ -108,7 +114,9 @@
     if (!response.ok) {
       let message = `HTTP ${response.status}`;
       try { const body = await response.json(); message = body.detail || body.message || message; } catch (_) {}
-      throw new Error(message);
+      const error = new Error(typeof message === 'string' ? message : `HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
     }
     const type = response.headers.get('content-type') || '';
     return type.includes('application/zip') ? response.blob() : response.json();
@@ -486,14 +494,83 @@
       renderModels(); renderTemplates();
       $('connection-state').textContent = 'متصل';
       updateDashboard();
-    } catch (error) { $('connection-state').textContent = 'تعذّر الاتصال'; updateDashboard(); toast(`تعذّر الاتصال بخدمة API: ${error.message}`); }
+    } catch (error) {
+      $('connection-state').textContent = 'تعذّر الاتصال';
+      $('model').disabled = true;
+      $('test-ai').disabled = true;
+      setAIConnectionStatus('error', 'تعذر تحميل إعدادات مزودي الذكاء الاصطناعي. تحقق من اتصال التطبيق بالخادم.');
+      updateDashboard();
+      toast('تعذر تحميل إعدادات التطبيق من الخادم.');
+    }
   }
   function renderModels() {
-    const provider = $('provider').value; const config = state.providers[provider]; const select = $('model');
-    if (!config) return;
+    const provider = $('provider').value;
+    const config = state.providers[provider];
+    const select = $('model');
+    if (!config || !config.models) {
+      select.innerHTML = '<option value="">النماذج غير متاحة</option>';
+      select.disabled = true;
+      updateAITestAvailability();
+      return;
+    }
+    const previousModel = select.value;
     select.innerHTML = Object.entries(config.models).map(([value,label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('');
-    select.value = config.default_model;
+    select.value = Object.prototype.hasOwnProperty.call(config.models, previousModel) ? previousModel : config.default_model;
+    select.disabled = false;
+    updateAITestAvailability();
   }
+
+  let aiValidationInProgress = false;
+  function setAIConnectionStatus(status, message) {
+    const statusElement = $('ai-connection-status');
+    statusElement.dataset.state = status;
+    $('ai-connection-message').textContent = message;
+    const symbol = statusElement.querySelector('.ai-status-symbol');
+    const icons = {success:'check',error:'alert',testing:'loader',ready:'info',empty:'info'};
+    symbol.innerHTML = iconSvg(icons[status] || 'info', 16);
+  }
+  function updateAITestAvailability() {
+    const hasKey = Boolean($('api-key').value.trim());
+    $('test-ai').disabled = !hasKey || aiValidationInProgress || $('model').disabled || !$('model').value;
+  }
+  function invalidateAIConnectionStatus() {
+    const hasKey = Boolean($('api-key').value.trim());
+    setAIConnectionStatus(hasKey ? 'ready' : 'empty',
+      hasKey ? 'المفتاح مُدخل. اختبر الاتصال للتحقق من صلاحيته.' : 'أدخل مفتاح API ثم اختبر الاتصال.');
+    updateAITestAvailability();
+  }
+  function friendlyAIError(error) {
+    const status = Number(error?.status);
+    const message = String(error?.message || '').toLowerCase();
+    if (status === 401 || /invalid api.?key|unauthori[sz]ed|authentication/.test(message)) return 'رفض المزود المفتاح. تحقق من صحته ومن اختيار المزود الصحيح.';
+    if (status === 403 || /permission|forbidden|access denied/.test(message)) return 'المفتاح لا يملك صلاحية استخدام هذه الخدمة أو النموذج.';
+    if (status === 404 || /model.*(not found|unsupported)|unknown model/.test(message)) return 'النموذج المحدد غير متاح لهذا المزود. اختر نموذجًا آخر.';
+    if (status === 429 || /rate.?limit|quota|too many requests/.test(message)) return 'تم تجاوز حد الطلبات أو الحصة المتاحة. حاول لاحقًا أو تحقق من حساب المزود.';
+    if (status >= 500 || /failed to fetch|network|timeout|timed out/.test(message)) return 'تعذر الوصول إلى خدمة المزود حاليًا. تحقق من الاتصال وحاول مجددًا.';
+    return 'فشل اختبار الاتصال. تحقق من المفتاح والمزود والنموذج، ثم حاول مجددًا.';
+  }
+  function setAIValidationBusy(busy) {
+    aiValidationInProgress = busy;
+    $('provider').disabled = busy;
+    $('model').disabled = busy || !Object.keys(state.providers[$('provider').value]?.models || {}).length;
+    $('api-key').disabled = busy;
+    $('api-key-toggle').disabled = busy;
+    $('test-ai').setAttribute('aria-busy', String(busy));
+    $('test-ai').innerHTML = busy ? iconSvg('loader', 15) + ' جارٍ اختبار الاتصال...' : iconSvg('check', 15) + ' اختبار اتصال المزود';
+    updateAITestAvailability();
+  }
+  $('api-key-toggle').addEventListener('click', () => {
+    const input = $('api-key');
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    $('api-key-toggle').setAttribute('aria-pressed', String(reveal));
+    $('api-key-toggle').setAttribute('aria-label', reveal ? 'إخفاء مفتاح API' : 'إظهار مفتاح API');
+    $('api-key-toggle').innerHTML = iconSvg(reveal ? 'eyeOff' : 'eye', 17);
+    input.focus({preventScroll:true});
+  });
+  $('api-key').addEventListener('input', invalidateAIConnectionStatus);
+  $('provider').addEventListener('change', () => { renderModels(); invalidateAIConnectionStatus(); });
+  $('model').addEventListener('change', invalidateAIConnectionStatus);
   function renderTemplates() {
     const select = $('template');
     select.innerHTML = '<option value="">بدون قالب</option>' + Object.entries(state.templates).map(([key,item]) => `<option value="${esc(key)}">${esc(item.label)}</option>`).join('');
@@ -554,14 +631,28 @@
   });
 
   $('test-ai').addEventListener('click', async () => {
-    const button = $('test-ai');
-    button.disabled = true;
-    button.setAttribute('aria-busy','true');
+    if (aiValidationInProgress) return;
+    const apiKey = $('api-key').value.trim();
+    if (!apiKey) {
+      setAIConnectionStatus('error', 'أدخل مفتاح API قبل اختبار الاتصال.');
+      updateAITestAvailability();
+      $('api-key').focus();
+      return;
+    }
+    const provider = $('provider').value;
+    const model = $('model').value;
+    setAIValidationBusy(true);
+    setAIConnectionStatus('testing', 'جارٍ اختبار المفتاح والاتصال بالنموذج...');
     try {
-      const result = await api('/api/v1/ai/validate', {method:'POST', body:JSON.stringify({provider:$('provider').value,model:$('model').value,api_key:$('api-key').value})});
-      toast(`تم اختبار الاتصال مع ${result.provider} بنجاح.`, true);
-    } catch (error) { toast(`فشل اختبار الاتصال: ${error.message}`); }
-    finally { button.disabled = false; button.removeAttribute('aria-busy'); }
+      const result = await api('/api/v1/ai/validate', {method:'POST',body:JSON.stringify({provider,model,api_key:apiKey})});
+      const providerName = result.provider || (provider === 'gemini' ? 'Google Gemini' : 'Groq');
+      setAIConnectionStatus('success', `الاتصال ناجح مع ${providerName}. يمكنك استخدام التحليل الذكي.`);
+      toast(`تم اختبار الاتصال مع ${providerName} بنجاح.`, true);
+    } catch (error) {
+      const message = friendlyAIError(error);
+      setAIConnectionStatus('error', message);
+      toast(message);
+    } finally { setAIValidationBusy(false); }
   });
 
   $('prepare-workspace').addEventListener('click', async () => {
@@ -794,6 +885,12 @@
 
   function resetWorkspace() {
     ['description','clarifications','ddl','review-ddl','analysis-json','api-key'].forEach(id=>$(id).value='');
+    $('api-key').type = 'password';
+    $('api-key-toggle').setAttribute('aria-pressed', 'false');
+    $('api-key-toggle').setAttribute('aria-label', 'إظهار مفتاح API');
+    $('api-key-toggle').innerHTML = iconSvg('eye', 17);
+    setAIConnectionStatus('empty', 'أدخل مفتاح API ثم اختبر الاتصال.');
+    updateAITestAvailability();
     $('template').value=''; $('template-description').textContent='اختر قالباً لإدراج SQL جاهز قابل للتعديل.';
     $('sql-file').value=''; $('sql-upload-block').dataset.state='empty'; $('file-name').textContent='لم يتم اختيار ملف';
     state.mode='sql'; state.sourceMode='combined'; state.analysis=null; state.metadata=null; state.schema=null; state.ddl='';

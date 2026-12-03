@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fb">
+  <meta name="theme-color" content="#F4F1E9">
   <meta name="description" content="RelationalForge — مساحة عمل لتوليد البيانات العلائقية الاصطناعية والتحقق منها">
   <title>RelationalForge | لوحة التحكم</title>
   <link rel="stylesheet" href="/styles.css">
@@ -188,16 +188,25 @@
                 </div>
                 <div class="ai-key-field">
                   <label for="api-key">مفتاح API</label>
-                  <input id="api-key" type="password" autocomplete="off" placeholder="أدخل مفتاح المزود لاستخدام التحليل الذكي">
-                  <small>يُرسل المفتاح مع طلب التحقق فقط ولا يُحفظ في ملفات المشروع.</small>
+                  <div class="ai-key-input-wrap">
+                    <input id="api-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="api-key-help" placeholder="أدخل مفتاح المزود لاستخدام التحليل الذكي">
+                    <button type="button" class="ai-key-visibility" id="api-key-toggle" aria-label="إظهار مفتاح API" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                    </button>
+                  </div>
+                  <small id="api-key-help">يُرسل المفتاح إلى الخادم عند اختبار الاتصال وعند إعداد مساحة العمل. لا تحفظ الواجهة المفتاح في التخزين المحلي.</small>
                 </div>
                 <div class="ai-provider-actions">
-                  <button type="button" class="button button-secondary button-small" id="test-ai"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l2.5 1.5"/></svg> اختبار اتصال المزود</button>
+                  <button type="button" class="button button-secondary button-small" id="test-ai" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l2.5 1.5"/></svg> اختبار اتصال المزود</button>
                   <span>لا تحتاج إلى AI عند إدخال مخطط SQL مباشرة.</span>
+                </div>
+                <div class="ai-connection-status" id="ai-connection-status" data-state="empty" role="status" aria-live="polite" aria-atomic="true">
+                  <span class="ai-status-symbol" aria-hidden="true"></span>
+                  <span id="ai-connection-message">أدخل مفتاح API ثم اختبر الاتصال.</span>
                 </div>
               </div>
             </section>
-            <p class="privacy-note"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.1 7.8 7.5 9.5 4.4-1.7 7.5-5 7.5-9.5V6L12 3Z"/><path d="M12 8v4m0 4h.01"/></svg><span>عند استخدام AI، يُرسل وصف النظام إلى المزود المحدد. مفتاح API يُستخدم في الطلب فقط ولا يُحفظ في ملفات المشروع.</span></p>
+            <p class="privacy-note"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.1 7.8 7.5 9.5 4.4-1.7 7.5-5 7.5-9.5V6L12 3Z"/><path d="M12 8v4m0 4h.01"/></svg><span>عند استخدام AI، يُرسل وصف النظام ومفتاح المزود إلى الخادم لمعالجة الطلب. لا تحفظ الواجهة المفتاح في التخزين المحلي أو ملفات المشروع.</span></p>
           </article>
           <article class="workspace-card sql-source-card"><div class="workspace-card-heading"><span class="large-card-icon sql-card-icon">SQL</span><div><span class="card-overline">OPTION 02 · DIRECT SCHEMA</span><h3>مخطط قاعدة البيانات</h3><p>اكتب تعليمات DDL أو ابدأ من قالب قابل للتعديل.</p></div><span class="optional-tag">اختياري</span></div>
             <label for="template">قالب جاهز</label><select id="template"><option value="">بدون قالب</option></select><div class="template-description" id="template-description">اختر قالباً لإدراج SQL جاهز قابل للتعديل.</div>
