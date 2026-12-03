@@ -23,11 +23,11 @@
       moon:'<path d="M20.8 13A8.6 8.6 0 0 1 11 3.2 8.8 8.8 0 1 0 20.8 13Z"/>',
       database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
       table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10m6-10v10"/>',
+      search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/>',
       info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'
     };
     return '<svg class="ui-icon" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true" focusable="false">' + (paths[name] || paths.info) + '</svg>';
   }
-
   function readInitialTheme() {
     let saved = null;
     try { saved = window.localStorage.getItem('relationalforge-theme'); } catch (_) {}
@@ -40,11 +40,13 @@
     const dark = selected === 'dark';
     document.documentElement.dataset.theme = selected;
     document.documentElement.style.colorScheme = selected;
-    if (themeMeta) themeMeta.setAttribute('content', dark ? '#0b1220' : '#f1f5f9');
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#0B1422' : '#F3F6FA');
     [themeToggle, welcomeThemeToggle].filter(Boolean).forEach(toggle => {
       toggle.setAttribute('aria-pressed', String(dark));
       toggle.setAttribute('aria-label', dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن');
-      toggle.innerHTML = iconSvg(dark ? 'sun' : 'moon', 18) + (toggle.classList.contains('welcome-theme-toggle') ? '' : '<span>' + (dark ? 'الوضع الفاتح' : 'الوضع الداكن') + '</span>');
+      const actionLabel = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
+      toggle.innerHTML = iconSvg(dark ? 'sun' : 'moon', 18) + '<span class="theme-toggle-label">' + actionLabel + '</span>';
+      toggle.setAttribute('title', dark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن');
     });
     if (persist) { try { window.localStorage.setItem('relationalforge-theme', selected); } catch (_) {} }
   }
@@ -221,9 +223,9 @@
     const matchingTables = tables.filter(table => !query || String(table.name || '').toLowerCase().includes(query) || (table.columns || []).some(col => String(col.name || '').toLowerCase().includes(query)));
     const canvas = $('schema-map-canvas');
     if (!tables.length) {
-      canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">⌘</span><b>لا يوجد مخطط لاستكشافه</b><small>حلّل واعتمد مخططًا أولًا حتى تظهر الجداول والعلاقات هنا.</small><button type="button" class="button button-primary button-small" data-goto="source">إضافة مخطط</button></div>';
+      canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">' + iconSvg('database',22) + '</span><b>لا يوجد مخطط لاستكشافه</b><small>حلّل واعتمد مخططًا أولًا حتى تظهر الجداول والعلاقات هنا.</small><button type="button" class="button button-primary button-small" data-goto="source">إضافة مخطط</button></div>';
     } else if (!matchingTables.length) {
-      canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">⌕</span><b>لا توجد نتائج مطابقة</b><small>جرّب اسم جدول أو عمود آخر.</small></div>';
+      canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">' + iconSvg('search',22) + '</span><b>لا توجد نتائج مطابقة</b><small>جرّب اسم جدول أو عمود آخر.</small></div>';
     } else {
       canvas.innerHTML = '<svg class="schema-relationship-layer" aria-hidden="true"></svg>' + matchingTables.map((table, index) => {
         const foreignKeys = table.foreign_keys || [];
@@ -319,10 +321,50 @@
   });
   $('ddl').addEventListener('input', updateDDLSize);
   function updateDDLSize() { $('ddl-size').textContent = `${$('ddl').value.length.toLocaleString('en-US')} حرف`; }
-  $('sql-file').addEventListener('change', async event => {
-    const file = event.target.files[0]; if (!file) return;
-    $('file-name').textContent = file.name;
-    try { $('ddl').value = await file.text(); updateDDLSize(); } catch (e) { toast(`تعذرت قراءة الملف: ${e.message}`); }
+  async function loadSqlFile(file) {
+    if (!file) return;
+    const uploadBlock = $('sql-upload-block');
+    uploadBlock.dataset.state = 'loading';
+    $('file-name').textContent = 'جارٍ قراءة ' + file.name;
+    try {
+      $('ddl').value = await file.text();
+      updateDDLSize();
+      uploadBlock.dataset.state = 'loaded';
+      $('file-name').textContent = file.name + ' — تم تحميله';
+      toast('تم تحميل محتوى الملف إلى محرر SQL.', true);
+    } catch (error) {
+      uploadBlock.dataset.state = 'error';
+      $('file-name').textContent = 'تعذرت قراءة الملف';
+      toast(`تعذرت قراءة الملف: ${error.message}`);
+    }
+  }
+  $('sql-file').addEventListener('change', event => loadSqlFile(event.target.files?.[0]));
+  const sqlDropzone = $('sql-file-dropzone');
+  ['dragenter','dragover'].forEach(eventName => sqlDropzone.addEventListener(eventName, event => {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    sqlDropzone.classList.add('is-dragover');
+  }));
+  sqlDropzone.addEventListener('dragleave', event => {
+    if (!sqlDropzone.contains(event.relatedTarget)) sqlDropzone.classList.remove('is-dragover');
+  });
+  sqlDropzone.addEventListener('drop', event => {
+    event.preventDefault();
+    sqlDropzone.classList.remove('is-dragover');
+    const droppedFiles = event.dataTransfer?.files;
+    if (!droppedFiles?.length) return;
+    if (droppedFiles.length > 1) { toast('اختر ملف SQL واحدًا في كل مرة.'); return; }
+    const file = droppedFiles[0];
+    if (!/\\.(sql|txt)$/i.test(file.name) && file.type !== 'text/plain') {
+      toast('نوع الملف غير مدعوم. اختر ملف SQL أو TXT.');
+      return;
+    }
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      $('sql-file').files = transfer.files;
+    } catch (_) {}
+    loadSqlFile(file);
   });
 
   $('test-ai').addEventListener('click', async () => {
