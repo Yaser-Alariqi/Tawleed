@@ -9,8 +9,68 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#app-main">تجاوز إلى المحتوى</a>
-  <div class="app-shell">
+  <a class="skip-link" id="skip-link" href="#page-welcome">تجاوز إلى المحتوى</a>
+  <main class="welcome-page" id="page-welcome" aria-labelledby="welcome-title" tabindex="-1">
+    <header class="welcome-topbar">
+      <a class="welcome-brand" href="#page-welcome" aria-label="RelationalForge">
+        <span class="welcome-brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M12 13.5 31 10M12 13.5l2 18M31 10l2 19M14 31.5 33 29"/><circle cx="12" cy="13.5" r="4.5"/><circle cx="31" cy="10" r="4.5"/><circle cx="14" cy="31.5" r="4.5"/><circle cx="33" cy="29" r="4.5"/></svg></span>
+        <span><strong>RelationalForge</strong><small>RELATIONAL DATA STUDIO</small></span>
+      </a>
+      <nav class="welcome-nav" aria-label="التنقل في صفحة التعريف"><a href="#welcome-capabilities">الإمكانات</a><a href="#welcome-steps">كيف تعمل المنصة؟</a></nav>
+      <div class="welcome-header-actions">
+        <button type="button" class="icon-action welcome-theme-toggle" id="welcome-theme-toggle" aria-pressed="false" aria-label="تفعيل الوضع الداكن" title="تغيير المظهر"><span class="theme-icon">◐</span></button>
+        <button type="button" class="button button-primary welcome-start-button" data-enter-workspace>ابدأ الآن <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      </div>
+    </header>
+    <section class="welcome-hero" id="welcome-main">
+      <div class="welcome-hero-copy">
+        <span class="welcome-eyebrow"><i></i> RELATIONAL DATA GENERATION & VALIDATION</span>
+        <h1 id="welcome-title">من بنية قاعدة البيانات<br><span>إلى بيانات اختبار مترابطة.</span></h1>
+        <p>حلّل مخططات SQL أو صِف نظامك باللغة الطبيعية، ثم أنشئ بيانات مترابطة واختبر القيود والعلاقات والحالات الحدّية ضمن مساحة عمل واحدة.</p>
+        <div class="welcome-hero-actions">
+          <button type="button" class="button button-primary button-large" data-enter-workspace>ابدأ مساحة العمل <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          <a class="button button-outline-light button-large" href="#welcome-capabilities">اكتشف الإمكانات <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
+        </div>
+        <div class="welcome-trust-line">
+          <span><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg> محرك Python مشترك</span>
+          <span><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.1 7.8 7.5 9.5 4.4-1.7 7.5-5 7.5-9.5V6L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg> تحقق عبر SQLite</span>
+          <span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg> مخرجات قابلة للتصدير</span>
+        </div>
+      </div>
+      <div class="welcome-hero-visual" aria-label="رسم توضيحي للعلاقات بين الجداول">
+        <div class="hero-visual-glow"></div><div class="hero-visual-grid"></div>
+        <svg class="hero-relationship-lines" viewBox="0 0 520 390" role="img" aria-label="مخطط توضيحي يربط الجداول">
+          <defs><linearGradient id="hero-line-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs>
+          <path d="M150 108 C220 108 210 180 270 180 S350 250 402 250M150 108 C240 20 320 65 390 95M270 180 C260 260 190 300 135 305" fill="none" stroke="url(#hero-line-gradient)" stroke-width="2.2" stroke-dasharray="7 8"/>
+          <circle cx="150" cy="108" r="5" fill="#93C5FD"/><circle cx="270" cy="180" r="5" fill="#2DD4BF"/><circle cx="402" cy="250" r="5" fill="#93C5FD"/>
+        </svg>
+        <div class="hero-schema-node hero-node-primary"><span class="hero-node-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><small>SCHEMA</small><b>customers</b><em>id · name · email</em></div>
+        <div class="hero-schema-node hero-node-secondary"><span class="hero-node-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h8"/></svg></span><small>RELATION</small><b>orders</b><em>customer_id · total</em></div>
+        <div class="hero-schema-node hero-node-tertiary"><span class="hero-node-icon"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h6M9 13h6M9 17h3"/></svg></span><small>GENERATED DATA</small><b>order_items</b><em>order_id · product_id</em></div>
+        <div class="hero-visual-caption"><span class="hero-live-dot"></span> RELATIONAL STRUCTURE · PREVIEW</div>
+      </div>
+    </section>
+    <section class="welcome-capabilities" id="welcome-capabilities">
+      <div class="welcome-section-heading"><span class="section-kicker">CORE CAPABILITIES</span><h2>كل ما تحتاجه لاختبار بياناتك.</h2><p>من فهم بنية البيانات إلى فحص المخرجات، في مسار واضح ومترابط.</p></div>
+      <div class="capability-grid">
+        <article class="capability-card"><span class="capability-icon blue"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 17h8"/></svg></span><span class="capability-index">01 / SCHEMA</span><h3>تحليل المخطط</h3><p>ابدأ من SQL أو وصف النظام، وافهم الجداول والأعمدة والمفاتيح والعلاقات قبل اعتماد البنية.</p></article>
+        <article class="capability-card"><span class="capability-icon teal"><svg viewBox="0 0 24 24"><path d="M4 7h6v6H4zM14 3h6v6h-6zM14 15h6v6h-6zM10 10l4-4M10 11l4 7"/></svg></span><span class="capability-index">02 / GENERATION</span><h3>توليد مترابط</h3><p>أنشئ سجلات تحترم علاقات المفاتيح الخارجية وقواعد البيانات المدعومة، مع خيارات لإعادة إنتاج النتائج.</p></article>
+        <article class="capability-card"><span class="capability-icon navy"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/><path d="M12 3a9 9 0 1 0 9 9"/></svg></span><span class="capability-index">03 / VALIDATION</span><h3>التحقق والحالات الحدّية</h3><p>افحص السجلات والقيود عبر SQLite، وميّز بين المخالفات المتوقعة والإخفاقات التي تحتاج مراجعة.</p></article>
+      </div>
+    </section>
+    <section class="welcome-steps" id="welcome-steps">
+      <div class="welcome-section-heading"><span class="section-kicker">HOW IT WORKS</span><h2>مسار عمل منظم من البداية إلى التصدير.</h2><p>أنت تراجع المخطط وتعتمده قبل تشغيل محرك التوليد.</p></div>
+      <div class="welcome-step-grid">
+        <div class="welcome-step"><span>01</span><b>أدخل المخطط</b><small>SQL أو وصف طبيعي أو كليهما</small></div>
+        <div class="welcome-step"><span>02</span><b>راجع واعتمد</b><small>افحص البنية وقواعد العمل</small></div>
+        <div class="welcome-step"><span>03</span><b>ولّد وتحقق</b><small>أنشئ البيانات وافحص القيود</small></div>
+        <div class="welcome-step"><span>04</span><b>صدّر النتائج</b><small>نزّل حزمة المخرجات</small></div>
+      </div>
+      <div class="welcome-final-cta"><div><span class="section-kicker">READY TO BUILD?</span><h2>ابدأ من مخططك، ودع الباقي لمسار العمل.</h2></div><button type="button" class="button button-primary button-large" data-enter-workspace>الدخول إلى مساحة العمل <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
+    </section>
+    <footer class="welcome-footer"><span>© RelationalForge</span><span>Local-first · Shared Python engine</span><span>Relational test data studio</span></footer>
+  </main>
+  <div class="app-shell" id="workspace-shell" hidden>
     <aside class="sidebar">
       <a class="brand" href="#app-main" aria-label="RelationalForge">
         <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none"><path d="M13 14.5 30.5 11M13 14.5l1.5 17M30.5 11l1.5 18M14.5 31.5 32 29" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="13" cy="14.5" r="5" fill="#fff"/><circle cx="30.5" cy="11" r="5" fill="#AFA7FF"/><circle cx="14.5" cy="31.5" r="5" fill="#74D6C5"/><circle cx="32" cy="29" r="5" fill="#fff"/></svg></span>
@@ -23,7 +83,7 @@
         <span class="nav-caption nav-caption-spaced">مساحة العمل</span>
         <button type="button" class="nav-item" data-step="source"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5Z"/><path d="M7.5 9h9M7.5 12.5h5M7.5 16h7"/></svg></span><span>مصدر المخطط</span><span class="nav-step-number">01</span></button>
         <button type="button" class="nav-item" data-step="review"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"/><path d="M8 9h8M8 12h4M8 15h6m-1 1 1.5 1.5L20 14"/></svg></span><span>مراجعة المخطط</span><span class="nav-step-number">02</span></button>
-        <button type="button" class="nav-item" data-step="schema-map"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="6" height="5" rx="1.2"/><rect x="14.5" y="4" width="6" height="5" rx="1.2"/><rect x="9" y="15" width="6" height="5" rx="1.2"/><path d="M9.5 6.5h5M6.5 9v3.5H12M17.5 9v3.5H12"/></svg></span><span>مستكشف العلاقات</span><span class="nav-step-number nav-new">NEW</span></button>
+        <button type="button" class="nav-item" data-step="schema-map"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="6" height="5" rx="1.2"/><rect x="14.5" y="4" width="6" height="5" rx="1.2"/><rect x="9" y="15" width="6" height="5" rx="1.2"/><path d="M9.5 6.5h5M6.5 9v3.5H12M17.5 9v3.5H12"/></svg></span><span>مستكشف المخطط</span><span class="nav-step-number nav-new">NEW</span></button>
         <button type="button" class="nav-item" data-step="generation"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M5.9 5.9 8 8m8 8 2.1 2.1m0-12.2L16 8m-8 8-2.1 2.1"/><circle cx="12" cy="12" r="4.2"/><path d="m10.5 12 1 1 2-2"/></svg></span><span>إعداد التوليد</span><span class="nav-step-number">03</span></button>
         <button type="button" class="nav-item" data-step="results"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5V13M10 19.5V5M16 19.5V9M22 19.5V3.5M3 20.5h19"/></svg></span><span>النتائج والتحقق</span><span class="nav-step-number">04</span></button>
         <button type="button" class="nav-item" data-step="export"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M8 10.5l4 4 4-4M4.5 17v3h15v-3"/></svg></span><span>مركز التصدير</span><span class="nav-step-number">05</span></button>
@@ -43,9 +103,9 @@
 
       <!-- Dashboard -->
       <section class="page active" id="page-dashboard">
-        <div class="dashboard-welcome">
-          <div class="welcome-copy"><span class="welcome-eyebrow"><span class="welcome-eyebrow-dot"></span> RELATIONAL DATA WORKSPACE</span><h2>من مخطط قاعدة البيانات،<br><span>إلى بيانات اختبار موثوقة.</span></h2><p>أنشئ بيانات مترابطة، اختبر القيود والعلاقات، وراجع النتائج في مساحة عمل واحدة.</p><div class="welcome-actions"><button type="button" class="button button-light-primary" data-dashboard-start="sql">＋ ابدأ مساحة عمل</button><button type="button" class="button button-glass" data-dashboard-continue>متابعة العمل <span>←</span></button></div></div>
-          <div class="welcome-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-node node-a"><span class="art-node-icon">▦</span><span class="art-node-label">SCHEMA</span></div><div class="art-node node-b"><span class="art-node-icon">⇄</span><span class="art-node-label">RELATIONS</span></div><div class="art-node node-c"><span class="art-node-icon">⌘</span><span class="art-node-label">DATA</span></div><svg class="art-connectors" viewBox="0 0 350 230" fill="none"><path d="M92 74 239 54M92 74 172 174M239 54 172 174" stroke="rgba(224,226,255,.55)" stroke-width="1.5" stroke-dasharray="4 6"/><circle cx="92" cy="74" r="3" fill="#B7B0FF"/><circle cx="239" cy="54" r="3" fill="#75DCCB"/><circle cx="172" cy="174" r="3" fill="#fff"/></svg><div class="art-glow"></div></div>
+        <div class="dashboard-intro">
+          <div class="dashboard-intro-copy"><span class="section-kicker">CURRENT WORKSPACE</span><h2>أكمل بناء مجموعة بياناتك.</h2><p>تابع من آخر خطوة وصلت إليها، أو ابدأ مسارًا جديدًا باستخدام SQL أو وصف النظام.</p></div>
+          <div class="dashboard-intro-actions"><button type="button" class="button button-primary" data-dashboard-start="sql"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 9h8M8 13h5"/></svg> إدخال SQL</button><button type="button" class="button button-secondary" data-dashboard-continue>متابعة العمل <span aria-hidden="true">←</span></button></div>
         </div>
         <div class="dashboard-section-head"><div><span class="section-kicker">LIVE OVERVIEW</span><h2>نظرة عامة</h2><p>مؤشرات مباشرة من جلسة العمل الحالية.</p></div><span class="live-indicator"><span></span> تحديث مباشر</span></div>
         <div class="overview-grid">
@@ -79,12 +139,19 @@
       <!-- Source -->
       <section class="page" id="page-source">
         <div class="page-heading-block"><div><span class="section-kicker">STEP 01 / SCHEMA INPUT</span><h2>ابدأ من وصفك أو من SQL.</h2><p>اختر الطريقة المناسبة. يمكنك الجمع بين الوصف والمخطط لمقارنة المتطلبات بالبنية الحالية.</p></div><span class="page-stage-pill">المرحلة الأولى</span></div>
-        <div class="source-intro-strip"><span class="source-intro-icon">✦</span><div><b>أنت تتحكم في المخطط النهائي</b><small>سيعرض النظام تحليله للمراجعة، ولن يبدأ التوليد إلا بعد اعتمادك للبنية.</small></div></div>
-        <div class="source-grid">
+        <div class="source-intro-strip"><span class="source-intro-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg></span><div><b>أنت تتحكم في المخطط النهائي</b><small>سيعرض النظام تحليله للمراجعة، ولن يبدأ التوليد إلا بعد اعتمادك للبنية.</small></div></div>
+        <div class="source-mode-picker" role="group" aria-label="طريقة إدخال المخطط">
+          <button type="button" class="source-mode-button" data-source-mode="sql" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 9h8M8 13h5"/></svg><span>SQL Schema</span></button>
+          <button type="button" class="source-mode-button" data-source-mode="ai" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg><span>وصف بالذكاء الاصطناعي</span></button>
+          <button type="button" class="source-mode-button active" data-source-mode="combined" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/><path d="M6 8h2m-2 4h2m-2 4h2m10-8h2m-2 4h2"/></svg><span>الوصف + SQL</span></button>
+        </div>
+        <p class="source-mode-hint" id="source-mode-hint">أدخل وصف النظام ومخطط SQL لمقارنة المتطلبات بالبنية الحالية.</p>
+        <div class="source-grid" data-mode="combined">
           <article class="workspace-card ai-source-card"><div class="workspace-card-heading"><span class="large-card-icon ai-card-icon">✦</span><div><span class="card-overline">OPTION 01 · AI ASSISTED</span><h3>وصف النظام بالعربية</h3><p>صف الكيانات والعلاقات وقواعد العمل بلغة طبيعية.</p></div><span class="optional-tag">اختياري</span></div>
             <label for="description">وصف النظام ومتطلباته</label><textarea id="description" rows="7" placeholder="مثال: نظام لإدارة مكتبة يحتوي على مؤلفين وكتب. يمكن للمؤلف كتابة عدة كتب، ويرتبط كل كتاب بمؤلف واحد..."></textarea>
             <label for="clarifications" class="sub-label">توضيحات إضافية</label><textarea id="clarifications" rows="3" placeholder="أجب هنا عن أي أسئلة توضيحية ظهرت في تحليل سابق (اختياري)"></textarea>
             <details class="ai-settings"><summary><span class="settings-summary-icon">⚙</span><span><b>إعدادات مزود الذكاء الاصطناعي</b><small>Groq أو Google Gemini</small></span><span class="details-chevron">⌄</span></summary><div class="ai-settings-body"><div class="form-grid"><div><label for="provider">المزود</label><select id="provider"><option value="groq">Groq</option><option value="gemini">Google Gemini</option></select></div><div><label for="model">النموذج</label><select id="model"><option>تحميل النماذج...</option></select></div></div><label for="api-key">مفتاح API</label><input id="api-key" type="password" autocomplete="off" placeholder="يُستخدم لهذه الجلسة فقط ولا يُحفظ في الملفات"><div class="inline-actions"><button type="button" class="button button-secondary button-small" id="test-ai">اختبار الاتصال</button><span class="muted-note">لا يلزم المفتاح لمسار SQL التقليدي.</span></div></div></details>
+            <p class="privacy-note"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.1 7.8 7.5 9.5 4.4-1.7 7.5-5 7.5-9.5V6L12 3Z"/><path d="M12 8v4m0 4h.01"/></svg><span>عند استخدام AI، يُرسل وصف النظام إلى المزود المحدد. مفتاح API يُستخدم في الطلب فقط ولا يُحفظ في ملفات المشروع.</span></p>
           </article>
           <article class="workspace-card sql-source-card"><div class="workspace-card-heading"><span class="large-card-icon sql-card-icon">SQL</span><div><span class="card-overline">OPTION 02 · DIRECT SCHEMA</span><h3>مخطط قاعدة البيانات</h3><p>اكتب تعليمات DDL أو ابدأ من قالب قابل للتعديل.</p></div><span class="optional-tag">اختياري</span></div>
             <label for="template">قالب جاهز</label><select id="template"><option value="">بدون قالب</option></select><div class="template-description" id="template-description">اختر قالباً لإدراج SQL جاهز قابل للتعديل.</div>
@@ -98,13 +165,34 @@
       <!-- Review -->
       <section class="page" id="page-review">
         <div class="page-heading-block"><div><span class="section-kicker">STEP 02 / HUMAN REVIEW</span><h2>افهم البنية قبل اعتمادها.</h2><p>راجع أسماء الجداول والأعمدة والعلاقات والقيود. المخطط المعتمد هو المصدر الذي سيستخدمه محرك التوليد.</p></div><span class="page-stage-pill" id="review-source-status">بانتظار التحليل</span></div>
-        <div id="clarification-panel" class="callout callout-warning" hidden></div><div id="analysis-summary" class="analysis-summary-card" hidden></div>
-        <div class="review-overview-grid">
-          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">STRUCTURE</span><h3>الجداول والأعمدة</h3></div><span class="count-pill" id="table-count">0 جدول</span></div><div id="schema-tables" class="table-list empty-state">قم بتحليل مصدر المخطط أولاً.</div></article>
-          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">CONSTRAINTS</span><h3>العلاقات وقواعد العمل</h3></div><button type="button" class="text-action" data-goto="schema-map">فتح المستكشف ←</button></div><div id="schema-relations" class="detail-list empty-state">ستظهر العلاقات بعد التحليل.</div></article>
+        <div class="review-tabs" role="tablist" aria-label="أقسام مراجعة المخطط">
+          <button type="button" class="review-tab active" id="review-tab-overview" role="tab" aria-selected="true" aria-controls="review-panel-overview" data-review-tab="overview">نظرة عامة</button>
+          <button type="button" class="review-tab" id="review-tab-tables" role="tab" aria-selected="false" aria-controls="review-panel-tables" data-review-tab="tables">الجداول والأعمدة</button>
+          <button type="button" class="review-tab" id="review-tab-relations" role="tab" aria-selected="false" aria-controls="review-panel-relations" data-review-tab="relations">العلاقات</button>
+          <button type="button" class="review-tab" id="review-tab-rules" role="tab" aria-selected="false" aria-controls="review-panel-rules" data-review-tab="rules">قواعد العمل</button>
+          <button type="button" class="review-tab" id="review-tab-assumptions" role="tab" aria-selected="false" aria-controls="review-panel-assumptions" data-review-tab="assumptions">الافتراضات</button>
+          <button type="button" class="review-tab" id="review-tab-sql" role="tab" aria-selected="false" aria-controls="review-panel-sql" data-review-tab="sql">SQL / JSON</button>
         </div>
-        <article class="workspace-card sql-review-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">SOURCE OF TRUTH</span><h3>مخطط SQL النهائي</h3><p>يمكنك تعديله قبل الاعتماد؛ سيُعاد تحليله قبل تمريره للمحرك.</p></div><span class="editor-language-tag">SQL / DDL</span></div><textarea id="review-ddl" class="code-editor" rows="14" spellcheck="false"></textarea><details class="json-details" id="analysis-json-details"><summary>عرض / تعديل بيانات تحليل الذكاء الاصطناعي (JSON)</summary><textarea id="analysis-json" class="code-editor" rows="14" spellcheck="false"></textarea><small>لا تُقبل التعديلات إلا بعد التحقق من عقد التحليل الداخلي.</small></details></article>
-        <div class="page-action-bar"><button type="button" class="button button-secondary" data-goto="source">رجوع إلى المصدر</button><div><span id="approval-note" class="muted-note">راجع المخطط ثم اعتمده للانتقال.</span><button type="button" class="button button-primary" id="approve-workspace">اعتماد المخطط والمتابعة ←</button></div></div>
+        <section class="review-tab-panel active" id="review-panel-overview" role="tabpanel" aria-labelledby="review-tab-overview" data-review-panel="overview">
+          <div id="clarification-panel" class="callout callout-warning" hidden></div><div id="analysis-summary" class="analysis-summary-card" hidden></div>
+          <div class="review-overview-note"><span class="review-note-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span><span>راجع تفاصيل الجداول والعلاقات والقواعد في التبويبات التالية. لن يبدأ التوليد قبل اعتماد المخطط.</span></div>
+        </section>
+        <section class="review-tab-panel" id="review-panel-tables" role="tabpanel" aria-labelledby="review-tab-tables" data-review-panel="tables">
+          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">STRUCTURE</span><h3>الجداول والأعمدة</h3></div><span class="count-pill" id="table-count">0 جدول</span></div><div id="schema-tables" class="table-list empty-state">قم بتحليل مصدر المخطط أولاً.</div></article>
+        </section>
+        <section class="review-tab-panel" id="review-panel-relations" role="tabpanel" aria-labelledby="review-tab-relations" data-review-panel="relations">
+          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">FOREIGN KEYS</span><h3>العلاقات بين الجداول</h3></div><button type="button" class="text-action" data-goto="schema-map">فتح المستكشف <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div><div id="schema-relations" class="detail-list empty-state">ستظهر العلاقات بعد التحليل.</div></article>
+        </section>
+        <section class="review-tab-panel" id="review-panel-rules" role="tabpanel" aria-labelledby="review-tab-rules" data-review-panel="rules">
+          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">BUSINESS LOGIC</span><h3>قواعد العمل</h3><p>راجع القواعد المستخرجة، وتحقق من حالة دعمها قبل التوليد.</p></div></div><div id="schema-business-rules" class="detail-list empty-state">لا توجد قواعد عمل إضافية في المصدر الحالي.</div></article>
+        </section>
+        <section class="review-tab-panel" id="review-panel-assumptions" role="tabpanel" aria-labelledby="review-tab-assumptions" data-review-panel="assumptions">
+          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">ASSUMPTIONS & EDGE CASES</span><h3>الافتراضات والحالات المقترحة</h3></div></div><div id="schema-assumptions" class="detail-list empty-state">لا توجد افتراضات إضافية مسجلة.</div></article>
+        </section>
+        <section class="review-tab-panel" id="review-panel-sql" role="tabpanel" aria-labelledby="review-tab-sql" data-review-panel="sql">
+          <article class="workspace-card sql-review-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">SOURCE OF TRUTH</span><h3>مخطط SQL النهائي</h3><p>يمكنك تعديله قبل الاعتماد؛ سيُعاد تحليله قبل تمريره للمحرك.</p></div><span class="editor-language-tag">SQL / DDL</span></div><textarea id="review-ddl" class="code-editor" rows="14" spellcheck="false"></textarea><details class="json-details" id="analysis-json-details"><summary>عرض / تعديل بيانات تحليل الذكاء الاصطناعي (JSON)</summary><textarea id="analysis-json" class="code-editor" rows="14" spellcheck="false"></textarea><small>لا تُقبل التعديلات إلا بعد التحقق من عقد التحليل الداخلي.</small></details></article>
+        </section>
+        <div class="page-action-bar"><button type="button" class="button button-secondary" data-goto="source">رجوع إلى المصدر</button><div><span id="approval-note" class="muted-note">راجع المخطط ثم اعتمده للانتقال.</span><button type="button" class="button button-primary" id="approve-workspace">اعتماد المخطط والمتابعة <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div></div>
       </section>
 
       <!-- Schema Explorer -->
@@ -113,6 +201,7 @@
         <div class="schema-explorer-toolbar"><div class="schema-explorer-stats"><div><small>الجداول</small><b id="schema-map-table-count">—</b></div><div><small>الأعمدة</small><b id="schema-map-column-count">—</b></div><div><small>العلاقات</small><b id="schema-map-relation-count">—</b></div></div><label class="schema-search"><span>⌕</span><input type="search" id="schema-map-search" placeholder="ابحث عن جدول أو عمود..." autocomplete="off"></label></div>
         <div class="schema-legend"><span><i class="legend-pk"></i> Primary Key</span><span><i class="legend-fk"></i> Foreign Key</span><span><i class="legend-null"></i> Nullable</span></div>
         <div id="schema-map-canvas" class="schema-map-canvas"><div class="dashboard-empty"><span class="empty-illustration">⌘</span><b>لا يوجد مخطط لاستكشافه</b><small>حلّل واعتمد مخططًا أولًا حتى تظهر الجداول والعلاقات هنا.</small><button type="button" class="button button-primary button-small" data-goto="source">إضافة مخطط</button></div></div>
+        <aside id="schema-table-inspector" class="schema-table-inspector" aria-live="polite" hidden><div class="inspector-heading"><div><span class="card-overline">TABLE INSPECTOR</span><h3 id="schema-inspector-title">تفاصيل الجدول</h3></div><button type="button" class="icon-action" id="close-schema-inspector" aria-label="إغلاق تفاصيل الجدول"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="schema-inspector-content"></div></aside>
         <section class="workspace-card schema-relations-panel"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">RELATIONSHIP DIRECTORY</span><h3>دليل العلاقات</h3><p>كل علاقة معروضة مستخرجة من مفاتيح المخطط الخارجية.</p></div></div><div id="schema-map-relations" class="schema-map-relations"><div class="empty-state">لا توجد علاقات حتى الآن.</div></div></section>
         <div class="page-action-bar"><button type="button" class="button button-secondary" data-goto="review">العودة إلى المراجعة</button><button type="button" class="button button-primary" data-goto="generation">إعداد التوليد ←</button></div>
       </section>
@@ -133,7 +222,13 @@
       <section class="page" id="page-results">
         <div class="page-heading-block"><div><span class="section-kicker">STEP 04 / VALIDATION REPORT</span><h2>نتائج التوليد والتحقق.</h2><p>اقرأ ملخص السجلات ونتائج اختبارات القيود قبل تصدير المخرجات.</p></div><span class="page-stage-pill" id="overall-status">بانتظار التشغيل</span></div>
         <div class="results-metrics-grid" id="result-metrics"></div>
-        <article class="workspace-card validation-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">SQLITE VALIDATION</span><h3>سجل فحوص التحقق</h3><p>تفاصيل إدراج السجلات ونتائج القيود التي فحصها المحرك.</p></div><span class="count-pill" id="detail-count">0 فحص</span></div><div id="validation-summary" class="validation-summary"></div><div class="table-scroll"><table class="data-table"><thead><tr><th>الجدول</th><th>نوع السجل</th><th>الحالة</th><th>نوع الخطأ</th><th>التفاصيل</th></tr></thead><tbody id="validation-rows"></tbody></table></div></article>
+        <article class="workspace-card validation-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">SQLITE VALIDATION</span><h3>سجل فحوص التحقق</h3><p>تفاصيل إدراج السجلات ونتائج القيود التي فحصها المحرك.</p></div><span class="count-pill" id="detail-count">0 فحص</span></div><div id="validation-summary" class="validation-summary"></div>
+          <div class="validation-controls"><label class="validation-search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></svg><input id="validation-search" type="search" placeholder="ابحث في تفاصيل التحقق..." autocomplete="off"></label><label class="validation-filter-label">الحالة <select id="validation-status-filter"><option value="all">كل الحالات</option><option value="SUCCESS">نجاح</option><option value="EXPECTED_FAILURE">فشل متوقع</option><option value="UNEXPECTED_FAILURE">فشل غير متوقع</option><option value="UNEXPECTED_SUCCESS">نجاح غير متوقع</option><option value="UNVERIFIED_FAILURE">غير مثبت</option></select></label></div>
+          <div class="table-scroll"><table class="data-table"><thead><tr><th>الجدول</th><th>نوع السجل</th><th>الحالة</th><th>نوع الخطأ</th><th>التفاصيل</th></tr></thead><tbody id="validation-rows"></tbody></table></div></article>
+        <div class="generation-findings-grid">
+          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">BUSINESS RULE CHECKS</span><h3>نتائج قواعد العمل</h3></div></div><div id="business-rule-issues" class="findings-content">لا توجد نتائج إضافية بعد.</div></article>
+          <article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">ENGINE NOTES</span><h3>تحذيرات وملاحظات المحرك</h3></div></div><div id="generation-notes" class="findings-content">لا توجد ملاحظات بعد.</div></article>
+        </div>
         <div class="results-preview-grid"><article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">VALID OUTPUT</span><h3>السجلات الصحيحة</h3></div><span class="preview-status status-valid">صالح</span></div><div id="valid-data-preview" class="json-preview"></div></article><article class="workspace-card"><div class="workspace-card-heading compact-heading"><div><span class="card-overline">NEGATIVE TESTS</span><h3>سجلات اختبار المخالفات</h3></div><span class="preview-status status-invalid">اختبارات</span></div><div id="invalid-data-preview" class="json-preview"></div></article></div>
         <div class="page-action-bar"><button type="button" class="button button-secondary" data-goto="generation">تعديل إعدادات التوليد</button><button type="button" class="button button-primary" data-goto="export">الانتقال إلى مركز التصدير ←</button></div>
       </section>

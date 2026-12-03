@@ -4,16 +4,29 @@
   const API_BASE = isTauriHost ? 'http://127.0.0.1:8765' : '';
   const $ = (id) => document.getElementById(id);
   const state = {
-    providers: {}, templates: {}, mode: 'sql', analysis: null, metadata: null,
-    schema: null, ddl: '', generationRules: {}, compilation: null,
+    providers: {}, templates: {}, mode: 'sql', sourceMode: 'combined', analysis: null, metadata: null,
+    schema: null, ddl: '', generationRules: {}, compilation: null, approved: false,
     aiAnalysis: null, aiMetadata: null, templateRules: {}, generation: null,
-    validation: null, issues: [], overallStatus: null, metrics: null,
-    businessRulesAvailable: false, businessRulesEnabled: true, page: 'dashboard'
+    validation: null, validationDetails: [], validationSearch: '', validationStatus: 'all',
+    issues: [], overallStatus: null, metrics: null,
+    businessRulesAvailable: false, businessRulesEnabled: true, page: 'welcome'
   };
-  const labels = {dashboard:'لوحة التحكم',source:'مصدر المخطط',review:'مراجعة المخطط','schema-map':'مستكشف العلاقات',generation:'إعداد التوليد',results:'النتائج والتحقق',export:'مركز التصدير'};
+  const labels = {dashboard:'لوحة التحكم',source:'مصدر المخطط',review:'مراجعة المخطط','schema-map':'مستكشف المخطط',generation:'إعداد التوليد',results:'النتائج والتحقق',export:'مركز التصدير'};
 
   const themeToggle = $('theme-toggle');
+  const welcomeThemeToggle = $('welcome-theme-toggle');
   const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+  function iconSvg(name, size = 18) {
+    const paths = {
+      sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+      moon:'<path d="M20.8 13A8.6 8.6 0 0 1 11 3.2 8.8 8.8 0 1 0 20.8 13Z"/>',
+      database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+      table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10m6-10v10"/>',
+      info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'
+    };
+    return '<svg class="ui-icon" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true" focusable="false">' + (paths[name] || paths.info) + '</svg>';
+  }
 
   function readInitialTheme() {
     let saved = null;
@@ -27,19 +40,55 @@
     const dark = selected === 'dark';
     document.documentElement.dataset.theme = selected;
     document.documentElement.style.colorScheme = selected;
-    if (themeMeta) themeMeta.setAttribute('content', dark ? '#0b1220' : '#f4f7fb');
-    themeToggle.setAttribute('aria-pressed', String(dark));
-    themeToggle.setAttribute('aria-label', dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن');
-    themeToggle.innerHTML = `<span class="theme-icon" aria-hidden="true">${dark ? '☀' : '◐'}</span><span>${dark ? 'الوضع الفاتح' : 'الوضع الداكن'}</span>`;
-    if (persist) {
-      try { window.localStorage.setItem('relationalforge-theme', selected); } catch (_) {}
-    }
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#0b1220' : '#f1f5f9');
+    [themeToggle, welcomeThemeToggle].filter(Boolean).forEach(toggle => {
+      toggle.setAttribute('aria-pressed', String(dark));
+      toggle.setAttribute('aria-label', dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن');
+      toggle.innerHTML = iconSvg(dark ? 'sun' : 'moon', 18) + (toggle.classList.contains('welcome-theme-toggle') ? '' : '<span>' + (dark ? 'الوضع الفاتح' : 'الوضع الداكن') + '</span>');
+    });
+    if (persist) { try { window.localStorage.setItem('relationalforge-theme', selected); } catch (_) {} }
   }
-
+  function toggleTheme() { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true); }
   applyTheme(readInitialTheme());
-  themeToggle.addEventListener('click', () => {
-    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
-  });
+  themeToggle.addEventListener('click', toggleTheme);
+  if (welcomeThemeToggle) welcomeThemeToggle.addEventListener('click', toggleTheme);
+
+  function enterWorkspace() {
+    $('page-welcome').hidden = true;
+    $('workspace-shell').hidden = false;
+    $('skip-link').setAttribute('href', '#app-main');
+    setPage('dashboard');
+    $('app-main').focus({preventScroll:true});
+  }
+  function setSourceMode(mode, focusField = false) {
+    const selected = ['sql','ai','combined'].includes(mode) ? mode : 'combined';
+    state.sourceMode = selected;
+    const grid = document.querySelector('.source-grid');
+    if (grid) grid.dataset.mode = selected;
+    document.querySelectorAll('[data-source-mode]').forEach(button => {
+      const active = button.dataset.sourceMode === selected;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const hints = {
+      sql:'أدخل مخطط SQL أو ارفع ملفًا. سيجري تحليل البنية مباشرة دون إرسال وصف إلى مزود AI.',
+      ai:'صف نظامك ومتطلباته باللغة الطبيعية، ثم راجع التحليل قبل اعتماد المخطط.',
+      combined:'أدخل وصف النظام ومخطط SQL لمقارنة المتطلبات بالبنية الحالية.'
+    };
+    $('source-mode-hint').textContent = hints[selected];
+    if (focusField) $(selected === 'ai' ? 'description' : selected === 'sql' ? 'ddl' : 'description').focus();
+  }
+  function setReviewTab(name) {
+    const selected = ['overview','tables','relations','rules','assumptions','sql'].includes(name) ? name : 'overview';
+    document.querySelectorAll('[data-review-tab]').forEach(button => {
+      const active = button.dataset.reviewTab === selected;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    document.querySelectorAll('[data-review-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.reviewPanel === selected));
+  }
+  setSourceMode('combined');
 
 
   async function api(path, options = {}) {
@@ -62,15 +111,16 @@
   function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function pretty(value) { return JSON.stringify(value, null, 2); }
   function setPage(name) {
-    if (['generation','results','export','schema-map'].includes(name) && !state.schema) { toast('حلّل مصدر المخطط أولاً حتى تتاح هذه الصفحة.'); return; }
+    if (name === 'review' && !state.schema && !state.analysis) { toast('أدخل مصدر المخطط وحلّله أولاً.'); return; }
+    if (['generation','export'].includes(name) && !state.approved) { toast('اعتمد المخطط أولاً قبل الانتقال إلى التوليد.'); return; }
+    if (name === 'schema-map' && !state.schema) { toast('اعتمد المخطط أولاً حتى تتوفر بنية الجداول والعلاقات.'); return; }
     if (['results','export'].includes(name) && !state.generation) { toast('نفّذ التوليد والتحقق أولاً.'); return; }
     state.page = name;
     document.querySelectorAll('.page').forEach(node => node.classList.toggle('active', node.id === 'page-' + name));
     document.querySelectorAll('.nav-item').forEach(node => {
       const active = node.dataset.step === name;
       node.classList.toggle('active', active);
-      if (active) node.setAttribute('aria-current', 'page');
-      else node.removeAttribute('aria-current');
+      if (active) node.setAttribute('aria-current', 'page'); else node.removeAttribute('aria-current');
     });
     $('page-title').textContent = labels[name] || name;
     $('breadcrumb-current').textContent = labels[name] || name;
@@ -81,42 +131,64 @@
     if (name === 'schema-map') renderSchemaMap();
   }
   document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => setPage(btn.dataset.step)));
-  document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => setPage(btn.dataset.goto)));
-  document.querySelectorAll('[data-dashboard-start]').forEach(btn => btn.addEventListener('click', () => {
-    const mode = btn.dataset.dashboardStart;
-    setPage('source');
-    const target = mode === 'ai' ? 'description' : mode === 'template' ? 'template' : 'ddl';
-    $(target).focus();
-  }));
-  document.querySelectorAll('[data-dashboard-continue]').forEach(btn => btn.addEventListener('click', () => setPage(getNextPage())));
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const enter = target.closest('[data-enter-workspace]');
+    if (enter) { enterWorkspace(); return; }
+    const sourceModeButton = target.closest('[data-source-mode]');
+    if (sourceModeButton) { setSourceMode(sourceModeButton.dataset.sourceMode, true); return; }
+    const reviewTab = target.closest('[data-review-tab]');
+    if (reviewTab) { setReviewTab(reviewTab.dataset.reviewTab); return; }
+    const start = target.closest('[data-dashboard-start]');
+    if (start) {
+      const mode = start.dataset.dashboardStart;
+      setSourceMode(mode === 'ai' ? 'ai' : 'sql');
+      setPage('source');
+      $(mode === 'ai' ? 'description' : mode === 'template' ? 'template' : 'ddl').focus();
+      return;
+    }
+    const proceed = target.closest('[data-dashboard-continue]');
+    if (proceed) { setPage(getNextPage()); return; }
+    const goto = target.closest('[data-goto]');
+    if (goto) { setPage(goto.dataset.goto); return; }
+    const schemaCard = target.closest('[data-schema-table]');
+    if (schemaCard) { openSchemaInspector(schemaCard.dataset.schemaTable); return; }
+  });
   $('sidebar-new-workspace').addEventListener('click', () => $('reset-workspace').click());
   $('schema-map-search').addEventListener('input', renderSchemaMap);
 
 
   function getNextPage() {
-    if (!state.schema) return 'source';
-    if (!state.compilation) return 'review';
+    if (!state.schema && !state.analysis) return 'source';
+    if (!state.approved) return 'review';
     if (!state.generation) return 'generation';
     return 'results';
   }
 
   function updateDashboard() {
-    const tables = Object.values(state.schema?.tables || {});
-    const relationships = tables.reduce((count, table) => count + (table.foreign_keys || []).length, 0);
+    const schemaTables = Object.values(state.schema?.tables || {});
+    const analysisTables = Array.isArray(state.analysis?.tables) ? state.analysis.tables : [];
+    const hasSource = Boolean(state.schema || state.analysis);
+    const tables = schemaTables.length ? schemaTables : analysisTables.map(item => ({
+      name:item.name, columns:item.columns || [],
+      foreign_keys:(state.analysis?.relationships || []).filter(rel => rel.source_table === item.name)
+    }));
+    const relationships = state.schema ? schemaTables.reduce((count, table) => count + (table.foreign_keys || []).length, 0) : (state.analysis?.relationships || []).length;
     const columns = tables.reduce((count, table) => count + (table.columns || []).length, 0);
-    const stage = !state.schema ? 'لم تبدأ بعد' : state.generation ? 'اكتمل التوليد' : state.compilation ? 'المخطط معتمد' : 'المخطط جاهز للمراجعة';
-    const note = !state.schema ? 'ابدأ بإدخال وصف النظام أو SQL' : state.generation ? 'نتائج التحقق متاحة للمراجعة' : state.compilation ? 'يمكنك ضبط إعدادات التوليد' : 'راجع بنية الجداول قبل الاعتماد';
+    const stage = !hasSource ? 'لم تبدأ بعد' : state.generation ? 'اكتمل التوليد' : state.approved ? 'المخطط معتمد' : 'المخطط جاهز للمراجعة';
+    const note = !hasSource ? 'ابدأ بإدخال وصف النظام أو SQL' : state.generation ? 'نتائج التحقق متاحة للمراجعة' : state.approved ? 'يمكنك ضبط إعدادات التوليد' : 'راجع بنية الجداول قبل الاعتماد';
     $('dashboard-stage').textContent = stage;
     $('dashboard-stage-note').textContent = note;
-    $('dashboard-tables').textContent = state.schema ? tables.length.toLocaleString('en-US') : '—';
-    $('dashboard-tables-note').textContent = state.schema ? columns.toLocaleString('en-US') + ' عمود في المخطط' : 'تظهر بعد تحليل المخطط';
+    $('dashboard-tables').textContent = hasSource ? tables.length.toLocaleString('en-US') : '—';
+    $('dashboard-tables-note').textContent = hasSource ? columns.toLocaleString('en-US') + ' عمود في المخطط' : 'تظهر بعد تحليل المخطط';
     const validRecords = state.metrics?.valid_records;
     $('dashboard-records').textContent = Number.isFinite(validRecords) ? Number(validRecords).toLocaleString('en-US') : '—';
     $('dashboard-records-note').textContent = state.generation ? 'سجلات طبيعية تم توليدها' : 'لم يتم تشغيل التوليد';
     const templateCount = Object.keys(state.templates || {}).length;
     $('dashboard-templates').textContent = templateCount ? templateCount.toLocaleString('en-US') : '—';
     $('dashboard-templates-note').textContent = templateCount ? 'قوالب متاحة للاستخدام' : 'جارٍ تحميل القوالب';
-    $('dashboard-relationships').textContent = state.schema ? relationships.toLocaleString('en-US') : '—';
+    $('dashboard-relationships').textContent = hasSource ? relationships.toLocaleString('en-US') : '—';
     const continueButton = document.querySelector('[data-dashboard-continue]');
     if (continueButton) {
       const next = getNextPage();
@@ -126,7 +198,7 @@
     }
     const list = $('dashboard-schema-list');
     if (!tables.length) {
-      list.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">▤</span><b>لا يوجد مخطط بعد</b><small>ابدأ بتحليل SQL أو وصف النظام لتظهر هنا الجداول والعلاقات.</small><button type="button" class="text-action" data-goto="source">إضافة مخطط ←</button></div>';
+      list.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">' + iconSvg('database',22) + '</span><b>لا يوجد مخطط بعد</b><small>ابدأ بتحليل SQL أو وصف النظام لتظهر هنا الجداول والعلاقات.</small><button type="button" class="text-action" data-goto="source">إضافة مخطط ←</button></div>';
     } else {
       list.innerHTML = tables.slice(0, 5).map((table, index) => {
         const name = esc(table.name || 'table_' + (index + 1));
@@ -153,7 +225,7 @@
     } else if (!matchingTables.length) {
       canvas.innerHTML = '<div class="dashboard-empty"><span class="empty-illustration">⌕</span><b>لا توجد نتائج مطابقة</b><small>جرّب اسم جدول أو عمود آخر.</small></div>';
     } else {
-      canvas.innerHTML = matchingTables.map((table, index) => {
+      canvas.innerHTML = '<svg class="schema-relationship-layer" aria-hidden="true"></svg>' + matchingTables.map((table, index) => {
         const foreignKeys = table.foreign_keys || [];
         const fkColumns = new Set(foreignKeys.map(rel => rel.column));
         const columns = (table.columns || []).map(col => {
@@ -163,13 +235,61 @@
           const nullable = col.nullable ? '<span class="column-null">NULL</span>' : '';
           return '<div class="schema-column-row"><span class="schema-column-name" dir="ltr">' + esc(col.name) + '</span><span class="schema-column-type" dir="ltr">' + esc(col.sql_type || col.type || 'UNKNOWN') + '</span><span class="schema-column-flags">' + tags + nullable + '</span></div>';
         }).join('');
-        return '<article class="schema-entity-card"><header><span class="entity-card-mark">▦</span><span class="entity-card-title"><small>TABLE ' + String(index + 1).padStart(2,'0') + '</small><b dir="ltr">' + esc(table.name) + '</b></span><span class="entity-column-count">' + (table.columns || []).length + ' COLS</span></header><div class="schema-column-list">' + columns + '</div><footer><span>' + foreignKeys.length + ' علاقة صادرة</span><span>' + (table.columns || []).length + ' عمود</span></footer></article>';
+        return '<article class="schema-entity-card" data-schema-table="' + esc(table.name) + '" role="button" tabindex="0" aria-label="عرض تفاصيل الجدول ' + esc(table.name) + '"><header><span class="entity-card-mark">' + iconSvg('table',17) + '</span><span class="entity-card-title"><small>TABLE ' + String(index + 1).padStart(2,'0') + '</small><b dir="ltr">' + esc(table.name) + '</b></span><span class="entity-column-count">' + (table.columns || []).length + ' COLS</span></header><div class="schema-column-list">' + columns + '</div><footer><span>' + foreignKeys.length + ' علاقة صادرة</span><span>' + (table.columns || []).length + ' عمود</span></footer></article>';
       }).join('');
     }
     $('schema-map-relations').innerHTML = relations.length ? relations.map((rel,index) =>
       '<div class="relationship-row"><span class="relationship-index">' + String(index + 1).padStart(2,'0') + '</span><span class="relationship-endpoint"><small>من الجدول</small><b dir="ltr">' + esc(rel.table) + '.' + esc(rel.column) + '</b></span><span class="relationship-connector" aria-label="يرتبط بـ">←</span><span class="relationship-endpoint"><small>إلى الجدول</small><b dir="ltr">' + esc(rel.target) + '.' + esc(rel.targetColumn) + '</b></span><span class="relationship-type">FOREIGN KEY</span></div>'
     ).join('') : '<div class="empty-state">لا توجد مفاتيح خارجية معرّفة في المخطط الحالي.</div>';
+    window.requestAnimationFrame(drawSchemaLinks);
   }
+
+  function drawSchemaLinks() {
+    const canvas = $('schema-map-canvas');
+    const svg = canvas.querySelector('.schema-relationship-layer');
+    if (!svg) return;
+    const canvasRect = canvas.getBoundingClientRect();
+    const width = Math.max(canvas.scrollWidth, canvas.clientWidth);
+    const height = Math.max(canvas.scrollHeight, canvas.clientHeight);
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', height);
+    const cards = new Map([...canvas.querySelectorAll('[data-schema-table]')].map(card => [card.dataset.schemaTable, card]));
+    const paths = [];
+    Object.values(state.schema?.tables || {}).forEach(table => (table.foreign_keys || []).forEach(rel => {
+      const source = cards.get(table.name), target = cards.get(rel.referenced_table);
+      if (!source || !target) return;
+      const a = source.getBoundingClientRect(), b = target.getBoundingClientRect();
+      const x1 = a.left - canvasRect.left + canvas.scrollLeft + a.width/2;
+      const y1 = a.top - canvasRect.top + canvas.scrollTop + a.height/2;
+      const x2 = b.left - canvasRect.left + canvas.scrollLeft + b.width/2;
+      const y2 = b.top - canvasRect.top + canvas.scrollTop + b.height/2;
+      const bend = Math.max(34, Math.abs(x2-x1)*.34), direction = x2 >= x1 ? 1 : -1;
+      paths.push('<path d="M '+x1+' '+y1+' C '+(x1+bend*direction)+' '+y1+', '+(x2-bend*direction)+' '+y2+', '+x2+' '+y2+'"/>');
+    }));
+    svg.innerHTML = paths.join('');
+  }
+  function openSchemaInspector(tableName) {
+    const table = Object.values(state.schema?.tables || {}).find(item => item.name === tableName);
+    if (!table) return;
+    $('schema-inspector-title').textContent = table.name;
+    const columns = (table.columns || []).map(column => {
+      const badges = [];
+      if (column.is_primary_key || column.primary_key) badges.push('PK');
+      if ((table.foreign_keys || []).some(rel => rel.column === column.name)) badges.push('FK');
+      if (column.nullable) badges.push('NULL');
+      return '<div class="inspector-column"><code dir="ltr">'+esc(column.name)+'</code><span dir="ltr">'+esc(column.sql_type || column.type || 'UNKNOWN')+(badges.length?' · '+badges.join(' · '):'')+'</span></div>';
+    }).join('');
+    $('schema-inspector-content').innerHTML = '<div class="inspector-column-list">'+(columns || '<div class="empty-state">لا توجد أعمدة.</div>')+'</div>';
+    $('schema-table-inspector').hidden = false;
+  }
+  $('close-schema-inspector').addEventListener('click', () => { $('schema-table-inspector').hidden = true; });
+  $('schema-map-canvas').addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-schema-table]')) {
+      event.preventDefault(); openSchemaInspector(event.target.dataset.schemaTable);
+    }
+  });
+  window.addEventListener('resize', () => window.requestAnimationFrame(drawSchemaLinks));
 
   async function loadMetadata() {
     try {
@@ -213,7 +333,8 @@
   });
 
   $('prepare-workspace').addEventListener('click', async () => {
-    const description = $('description').value.trim(); const ddl = $('ddl').value.trim();
+    const description = state.sourceMode === 'sql' ? '' : $('description').value.trim();
+    const ddl = state.sourceMode === 'ai' ? '' : $('ddl').value.trim();
     if (!description && !ddl) { toast('أدخل وصف النظام أو SQL أو اختر قالباً جاهزاً.'); return; }
     const button = $('prepare-workspace'); button.disabled = true; button.textContent = 'جارٍ التحليل والفحص...';
     try {
@@ -223,15 +344,17 @@
       })});
       state.mode = prepared.mode; state.analysis = prepared.analysis; state.metadata = prepared.metadata;
       state.schema = prepared.schema; state.ddl = ddl; state.aiAnalysis = null; state.aiMetadata = null;
-      state.compilation = null; state.generationRules = prepared.mode === 'sql' ? state.templateRules : {};
-      state.generation = null; state.validation = null; state.issues = [];
-      renderReview(prepared); updateDashboard(); setPage('review');
+      state.compilation = null; state.approved = false; state.generationRules = prepared.mode === 'sql' ? state.templateRules : {};
+      state.generation = null; state.validation = null; state.validationDetails = []; state.issues = [];
+      state.metrics = null; state.overallStatus = null;
+      renderReview(prepared); setReviewTab('overview'); updateDashboard(); setPage('review');
       toast('اكتمل تحليل المصدر. راجع المخطط واعتمده قبل التوليد.', true);
     } catch (error) { toast(`تعذّر تحليل المصدر: ${error.message}`); }
     finally { button.disabled = false; button.innerHTML = 'تحليل المصدر ومراجعته <span>←</span>'; }
   });
 
   function renderReview(prepared = {}) {
+    setReviewTab('overview');
     $('review-source-status').textContent = state.mode === 'ai' ? 'تحليل بالذكاء الاصطناعي' : state.mode === 'combined' ? 'وصف + SQL' : 'مخطط SQL';
     $('review-ddl').value = state.ddl || (prepared.schema?.source_sql || '');
     $('analysis-summary').hidden = !state.analysis;
@@ -276,16 +399,32 @@
     $('schema-tables').innerHTML = tables.map(table=>`<div class="schema-table-card"><div class="schema-table-head"><b dir="ltr">${esc(table.name)}</b><small>${table.columns.length} عمود</small></div>${table.columns.map(col=>`<div class="column-line"><code>${esc(col.name)}</code><span>${esc(col.sql_type)}${col.is_primary_key?' · PK':''}${col.unique?' · UNIQUE':''}${col.nullable?'':' · NOT NULL'}</span></div>`).join('')}</div>`).join('');
   }
   function renderRelations(a) {
-    const cards = [];
-    (a.relationships || []).forEach(rel => cards.push(`<div class="detail-card"><b>${esc(rel.source_table)}.${esc(rel.source_column)} ← ${esc(rel.target_table)}.${esc(rel.target_column)}</b><p>${esc(rel.description_ar)} · ${esc(rel.cardinality)}</p></div>`));
-    (a.business_rules || []).forEach(rule => cards.push(`<div class="detail-card"><b>${esc(rule.rule_type)} · ${esc(rule.table)}.${esc(rule.column)}</b><p>${esc(rule.description_ar)}</p></div>`));
-    (a.assumptions || []).forEach(item => cards.push(`<div class="detail-card"><b>افتراض</b><p>${esc(item)}</p></div>`));
-    $('schema-relations').innerHTML = cards.length ? cards.join('') : '<div class="empty-state">لم تُستخرج علاقات أو قواعد عمل إضافية.</div>';
+    const relationCards = (a.relationships || []).map(rel =>
+      `<div class="detail-card"><b>${esc(rel.source_table)}.${esc(rel.source_column)} ← ${esc(rel.target_table)}.${esc(rel.target_column)}</b><p>${esc(rel.description_ar || 'علاقة مستخرجة من تحليل المخطط')} · ${esc(rel.cardinality || 'Cardinality غير محدد')}</p></div>`
+    );
+    const ruleCards = (a.business_rules || []).map(rule =>
+      `<div class="detail-card"><b>${esc(rule.rule_type)} · ${esc(rule.table)}.${esc(rule.column)}</b><p>${esc(rule.description_ar || 'قاعدة مستخرجة من التحليل')}</p><small>راجع حالة دعم هذه القاعدة قبل التوليد.</small></div>`
+    );
+    const assumptions = [
+      ...(a.assumptions || []).map(item => ({title:'افتراض',detail:item})),
+      ...(a.edge_cases || []).map(item => ({title:'حالة حدّية مقترحة',detail:typeof item === 'string' ? item : JSON.stringify(item)})),
+      ...(a.clarifying_questions || []).map(item => ({title:'سؤال توضيحي',detail:item}))
+    ];
+    $('schema-relations').innerHTML = relationCards.length ? relationCards.join('') : '<div class="empty-state">لا توجد علاقات إضافية مستخرجة من التحليل.</div>';
+    $('schema-business-rules').innerHTML = ruleCards.length ? ruleCards.join('') : '<div class="empty-state">لا توجد قواعد عمل مستخرجة من التحليل.</div>';
+    $('schema-assumptions').innerHTML = assumptions.length ? assumptions.map(item => `<div class="detail-card"><b>${esc(item.title)}</b><p>${esc(item.detail)}</p></div>`).join('') : '<div class="empty-state">لا توجد افتراضات أو حالات إضافية مسجلة.</div>';
   }
   function renderRelationsFromSchema(schema) {
-    const fk = [];
-    Object.values(schema?.tables || {}).forEach(table => (table.foreign_keys || []).forEach(rel => fk.push(`<div class="detail-card"><b>${esc(table.name)}.${esc(rel.column)} ← ${esc(rel.referenced_table)}.${esc(rel.referenced_column)}</b><p>مفتاح خارجي</p></div>`)));
-    $('schema-relations').innerHTML = fk.length ? fk.join('') : '<div class="empty-state">لا توجد مفاتيح خارجية معرّفة في المخطط.</div>';
+    const relationCards = [];
+    Object.values(schema?.tables || {}).forEach(table => (table.foreign_keys || []).forEach(rel =>
+      relationCards.push(`<div class="detail-card"><b>${esc(table.name)}.${esc(rel.column)} ← ${esc(rel.referenced_table)}.${esc(rel.referenced_column)}</b><p>مفتاح خارجي</p></div>`)
+    ));
+    const rules = Object.entries(state.generationRules || {}).map(([key,value]) =>
+      `<div class="detail-card"><b>${esc(key)}</b><p dir="ltr">${esc(JSON.stringify(value))}</p><small>قاعدة إعداد مرتبطة بالقالب.</small></div>`
+    );
+    $('schema-relations').innerHTML = relationCards.length ? relationCards.join('') : '<div class="empty-state">لا توجد مفاتيح خارجية معرّفة في المخطط.</div>';
+    $('schema-business-rules').innerHTML = rules.length ? rules.join('') : '<div class="empty-state">لا توجد قواعد عمل إضافية في المصدر الحالي.</div>';
+    $('schema-assumptions').innerHTML = '<div class="empty-state">لا توجد افتراضات إضافية مسجلة في مسار SQL.</div>';
   }
   $('approve-workspace').addEventListener('click', async () => {
     let analysis = state.analysis;
@@ -299,10 +438,11 @@
       const approved = await api('/api/v1/workspace/approve', {method:'POST',body:JSON.stringify({analysis,ddl,generation_rules:analysis ? {} : state.templateRules})});
       state.analysis = approved.analysis; state.schema = approved.schema; state.ddl = approved.ddl;
       state.generationRules = approved.generation_rules || state.templateRules || {};
-      state.compilation = approved.compilation; state.aiAnalysis = approved.analysis;
+      state.compilation = approved.compilation; state.approved = true; state.aiAnalysis = approved.analysis;
       state.aiMetadata = state.metadata;
       state.businessRulesAvailable = Object.keys(state.generationRules).length > 0;
-      renderTablesFromSchema(state.schema); renderRelationsFromSchema(state.schema);
+      renderTablesFromSchema(state.schema);
+      if (state.analysis) renderRelations(state.analysis); else renderRelationsFromSchema(state.schema);
       updateDashboard(); setPage('generation'); toast('تم اعتماد المخطط بنجاح. محرك التوليد جاهز.', true);
     } catch (error) { toast(`لم يتم اعتماد المخطط: ${error.message}`); }
     finally { button.disabled = false; button.innerHTML='اعتماد المخطط والمتابعة <span>←</span>'; }
@@ -340,6 +480,26 @@
     finally { button.disabled = false; button.innerHTML='توليد البيانات والتحقق <span>⚙</span>'; }
   });
 
+  function renderValidationRows() {
+    const details = state.validationDetails || [];
+    const query = (state.validationSearch || '').trim().toLowerCase();
+    const status = state.validationStatus || 'all';
+    const filtered = details.filter(item => {
+      const matchesStatus = status === 'all' || item.status === status;
+      const text = [item.table,item.record_type,item.status,item.error_type,item.message].join(' ').toLowerCase();
+      return matchesStatus && (!query || text.includes(query));
+    });
+    $('detail-count').textContent = filtered.length + ' من ' + details.length + ' فحص';
+    $('validation-rows').innerHTML = filtered.slice(0,300).map(item => {
+      const rowClass = item.status === 'SUCCESS' ? 'success' : item.status === 'EXPECTED_FAILURE' ? 'expected' : 'failed';
+      const label = item.status === 'EXPECTED_FAILURE' ? 'فشل متوقع' : item.status;
+      const title = item.status === 'EXPECTED_FAILURE' ? 'رفض متوقع لسجل اختبار غير صالح' : item.message || item.status;
+      return '<tr><td dir="ltr">'+esc(item.table)+'</td><td>'+esc(item.record_type)+'</td><td><span class="status-label '+rowClass+'" title="'+esc(title)+'">'+esc(label)+'</span></td><td>'+esc(item.error_type || '—')+'</td><td>'+esc(item.message || '—')+'</td></tr>';
+    }).join('') || '<tr><td colspan="5">لا توجد نتائج مطابقة لعوامل التصفية.</td></tr>';
+  }
+  $('validation-search').addEventListener('input', event => { state.validationSearch=event.target.value; renderValidationRows(); });
+  $('validation-status-filter').addEventListener('change', event => { state.validationStatus=event.target.value; renderValidationRows(); });
+
   function renderResults() {
     const statusMap = {SUCCESS:'تم التحقق بنجاح',PARTIALLY_VERIFIED:'تحقق جزئي',EXPECTED_FAILURE:'مخالفات متوقعة',UNEXPECTED_FAILURE:'إخفاق غير متوقع',NOT_VERIFIED:'لم يكتمل التحقق'};
     const status = state.overallStatus || 'UNKNOWN'; $('overall-status').textContent = statusMap[status] || status;
@@ -356,11 +516,21 @@
       ['إدراج ناجح',v.successfully_inserted,'good'],['فشل متوقع',v.expected_failures,'good'],['فشل غير متوقع',v.unexpected_failures,'bad'],
       ['NOT NULL',v.not_null_violations,''],['UNIQUE',v.unique_violations,''],['FOREIGN KEY',v.foreign_key_violations,''],['CHECK',v.check_violations,'']
     ].map(([name,value,cls])=>`<span class="summary-chip ${cls}">${name}: ${value || 0}</span>`).join('');
-    const details = v.details || []; $('detail-count').textContent = `${details.length} فحص`;
-    $('validation-rows').innerHTML = details.slice(0,300).map(item=>{
-      const ok = ['SUCCESS','EXPECTED_FAILURE'].includes(item.status);
-      return `<tr><td dir="ltr">${esc(item.table)}</td><td>${esc(item.record_type)}</td><td><span class="status-label ${ok?'success':'failed'}">${esc(item.status)}</span></td><td>${esc(item.error_type || '—')}</td><td>${esc(item.message || '—')}</td></tr>`;
-    }).join('') || '<tr><td colspan="5">لا توجد تفاصيل تحقق لعرضها.</td></tr>';
+    state.validationDetails = v.details || [];
+    $('validation-search').value = state.validationSearch || '';
+    $('validation-status-filter').value = state.validationStatus || 'all';
+    renderValidationRows();
+    const issueItems = Array.isArray(state.issues) ? state.issues : [];
+    $('business-rule-issues').innerHTML = issueItems.length
+      ? '<div class="finding-list">' + issueItems.map((item,index) => '<div class="finding-item"><b>ملاحظة قاعدة عمل ' + (index+1) + '</b><small dir="auto">' + esc(typeof item === 'string' ? item : JSON.stringify(item)) + '</small></div>').join('') + '</div>'
+      : '<div class="empty-state">لا توجد مخالفات إضافية لقواعد العمل في هذه الجلسة.</div>';
+    const generated = state.generation || {}, notes=[];
+    (generated.warnings || []).forEach(item => notes.push({title:'تحذير المحرك',detail:typeof item === 'string' ? item : JSON.stringify(item)}));
+    (generated.blocked_tables || []).forEach(item => notes.push({title:'جدول متعذر',detail:typeof item === 'string' ? item : JSON.stringify(item)}));
+    (generated.cycles || []).forEach(item => notes.push({title:'علاقة دورية',detail:typeof item === 'string' ? item : JSON.stringify(item)}));
+    $('generation-notes').innerHTML = notes.length
+      ? '<div class="finding-list">' + notes.map(item => '<div class="finding-item"><b>'+esc(item.title)+'</b><small dir="auto">'+esc(item.detail)+'</small></div>').join('') + '</div>'
+      : '<div class="empty-state">لا توجد تحذيرات أو جداول متعذرة أو دورات مُسجلة.</div>';
     $('valid-data-preview').textContent = pretty({valid_records:state.generation.valid_records,valid_edge_records:state.generation.valid_edge_records}).slice(0,9000);
     $('invalid-data-preview').textContent = pretty(state.generation.invalid_records).slice(0,9000);
   }
@@ -383,9 +553,11 @@
     if (!window.confirm('بدء مساحة جديدة؟ ستُمسح نتائج الجلسة الحالية من الصفحة.')) return;
     ['description','clarifications','ddl','review-ddl','analysis-json','api-key'].forEach(id=>$(id).value='');
     $('template').value=''; $('template-description').textContent='اختر قالباً لإدراج SQL جاهز قابل للتعديل.';
-    state.mode='sql'; state.analysis=null; state.metadata=null; state.schema=null; state.ddl='';
-    state.generationRules={}; state.compilation=null; state.aiAnalysis=null; state.aiMetadata=null;
-    state.generation=null; state.validation=null; state.issues=[]; state.metrics=null; state.templateRules={};
+    state.mode='sql'; state.sourceMode='combined'; state.analysis=null; state.metadata=null; state.schema=null; state.ddl='';
+    state.generationRules={}; state.compilation=null; state.approved=false; state.aiAnalysis=null; state.aiMetadata=null;
+    state.generation=null; state.validation=null; state.validationDetails=[]; state.validationSearch=''; state.validationStatus='all';
+    state.issues=[]; state.metrics=null; state.overallStatus=null; state.templateRules={};
+    $('validation-search').value=''; $('validation-status-filter').value='all'; $('schema-table-inspector').hidden=true; setSourceMode('combined');
     updateDDLSize(); updateDashboard(); setPage('dashboard'); toast('تم إنشاء مساحة عمل جديدة.', true);
   });
 
