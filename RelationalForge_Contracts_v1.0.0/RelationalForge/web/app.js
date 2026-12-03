@@ -88,7 +88,11 @@
       button.setAttribute('aria-selected', String(active));
       button.tabIndex = active ? 0 : -1;
     });
-    document.querySelectorAll('[data-review-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.reviewPanel === selected));
+    document.querySelectorAll('[data-review-panel]').forEach(panel => {
+      const active = panel.dataset.reviewPanel === selected;
+      panel.classList.toggle('active', active);
+      panel.setAttribute('aria-hidden', String(!active));
+    });
   }
   setSourceMode('combined');
 
@@ -156,6 +160,24 @@
     if (goto) { setPage(goto.dataset.goto); return; }
     const schemaCard = target.closest('[data-schema-table]');
     if (schemaCard) { openSchemaInspector(schemaCard.dataset.schemaTable); return; }
+  });
+  document.addEventListener('keydown', event => {
+    const currentTab = event.target instanceof Element ? event.target.closest('[data-review-tab]') : null;
+    if (!currentTab) return;
+    const tabs = [...document.querySelectorAll('[data-review-tab]')];
+    const currentIndex = tabs.indexOf(currentTab);
+    if (currentIndex < 0) return;
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + (rtl ? -1 : 1) + tabs.length) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex + (rtl ? 1 : -1) + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    setReviewTab(nextTab.dataset.reviewTab);
+    nextTab.focus();
   });
   $('sidebar-new-workspace').addEventListener('click', () => $('reset-workspace').click());
   $('schema-map-search').addEventListener('input', renderSchemaMap);
@@ -368,17 +390,21 @@
   });
 
   $('test-ai').addEventListener('click', async () => {
+    const button = $('test-ai');
+    button.disabled = true;
+    button.setAttribute('aria-busy','true');
     try {
       const result = await api('/api/v1/ai/validate', {method:'POST', body:JSON.stringify({provider:$('provider').value,model:$('model').value,api_key:$('api-key').value})});
       toast(`تم اختبار الاتصال مع ${result.provider} بنجاح.`, true);
     } catch (error) { toast(`فشل اختبار الاتصال: ${error.message}`); }
+    finally { button.disabled = false; button.removeAttribute('aria-busy'); }
   });
 
   $('prepare-workspace').addEventListener('click', async () => {
     const description = state.sourceMode === 'sql' ? '' : $('description').value.trim();
     const ddl = state.sourceMode === 'ai' ? '' : $('ddl').value.trim();
     if (!description && !ddl) { toast('أدخل وصف النظام أو SQL أو اختر قالباً جاهزاً.'); return; }
-    const button = $('prepare-workspace'); button.disabled = true; button.textContent = 'جارٍ التحليل والفحص...';
+    const button = $('prepare-workspace'); button.disabled = true; button.setAttribute('aria-busy','true'); button.textContent = 'جارٍ التحليل والفحص...';
     try {
       const prepared = await api('/api/v1/workspace/prepare', {method:'POST',body:JSON.stringify({
         description, clarifications:$('clarifications').value, ddl,
@@ -392,7 +418,7 @@
       renderReview(prepared); setReviewTab('overview'); updateDashboard(); setPage('review');
       toast('اكتمل تحليل المصدر. راجع المخطط واعتمده قبل التوليد.', true);
     } catch (error) { toast(`تعذّر تحليل المصدر: ${error.message}`); }
-    finally { button.disabled = false; button.innerHTML = 'تحليل المصدر ومراجعته <span>←</span>'; }
+    finally { button.disabled = false; button.removeAttribute('aria-busy'); button.innerHTML = 'تحليل المصدر ومراجعته <span aria-hidden="true">←</span>'; }
   });
 
   function renderReview(prepared = {}) {
@@ -475,7 +501,7 @@
       catch (error) { toast(`JSON غير صالح: ${error.message}`); return; }
       if (analysis.clarification_required) { toast('أجب عن الأسئلة التوضيحية ثم أعد التحليل.'); return; }
     }
-    const ddl = $('review-ddl').value.trim(); const button = $('approve-workspace'); button.disabled = true; button.textContent = 'جارٍ اعتماد المخطط...';
+    const ddl = $('review-ddl').value.trim(); const button = $('approve-workspace'); button.disabled = true; button.setAttribute('aria-busy','true'); button.textContent = 'جارٍ اعتماد المخطط...';
     try {
       const approved = await api('/api/v1/workspace/approve', {method:'POST',body:JSON.stringify({analysis,ddl,generation_rules:analysis ? {} : state.templateRules})});
       state.analysis = approved.analysis; state.schema = approved.schema; state.ddl = approved.ddl;
@@ -487,7 +513,7 @@
       if (state.analysis) renderRelations(state.analysis); else renderRelationsFromSchema(state.schema);
       updateDashboard(); setPage('generation'); toast('تم اعتماد المخطط بنجاح. محرك التوليد جاهز.', true);
     } catch (error) { toast(`لم يتم اعتماد المخطط: ${error.message}`); }
-    finally { button.disabled = false; button.innerHTML='اعتماد المخطط والمتابعة <span>←</span>'; }
+    finally { button.disabled = false; button.removeAttribute('aria-busy'); button.innerHTML='اعتماد المخطط والمتابعة <span aria-hidden="true">←</span>'; }
   });
 
   $('records-count').addEventListener('input', () => $('records-value').textContent = $('records-count').value);
@@ -505,7 +531,7 @@
     $('rule-notes').textContent = unsupported.length ? `قواعد لم تُطبق آلياً: ${unsupported.join('، ')}` : '';
   }
   $('run-generation').addEventListener('click', async () => {
-    const button = $('run-generation'); button.disabled = true; button.textContent='جارٍ التوليد والتحقق...';
+    const button = $('run-generation'); button.disabled = true; button.setAttribute('aria-busy','true'); button.textContent='جارٍ التوليد والتحقق...';
     try {
       const output = await api('/api/v1/generate', {method:'POST',body:JSON.stringify({
         ddl:state.ddl, records_per_table:Number($('records-count').value), edge_case_mode:$('edge-mode').checked,
@@ -519,7 +545,7 @@
       state.businessRulesEnabled = output.business_rules_enabled; updateDashboard(); setPage('results');
       toast('اكتمل التوليد وفحص البيانات بواسطة SQLite.', true);
     } catch (error) { toast(`فشل التوليد أو التحقق: ${error.message}`); }
-    finally { button.disabled = false; button.innerHTML='توليد البيانات والتحقق <span>⚙</span>'; }
+    finally { button.disabled = false; button.removeAttribute('aria-busy'); button.innerHTML='توليد البيانات والتحقق <span aria-hidden="true">⚙</span>'; }
   });
 
   function renderValidationRows() {
@@ -589,7 +615,7 @@
   }
 
   $('download-export').addEventListener('click', async () => {
-    const button = $('download-export'); button.disabled = true; button.textContent='جارٍ تجهيز الحزمة...';
+    const button = $('download-export'); button.disabled = true; button.setAttribute('aria-busy','true'); button.textContent='جارٍ تجهيز الحزمة...';
     try {
       const blob = await api('/api/v1/exports/bundle', {method:'POST',body:JSON.stringify({
         generation_result:state.generation, validation:state.validation, business_rule_issues:state.issues,
@@ -599,20 +625,31 @@
       const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href=url; anchor.download='relationalforge-export.zip';
       document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url); toast('تم تجهيز حزمة التصدير.', true);
     } catch (error) { toast(`تعذر تجهيز حزمة التصدير: ${error.message}`); }
-    finally { button.disabled = false; button.innerHTML='تنزيل حزمة التصدير <span>↓</span>'; }
+    finally { button.disabled = false; button.removeAttribute('aria-busy'); button.innerHTML='تنزيل حزمة التصدير <span aria-hidden="true">↓</span>'; }
   });
 
-  $('reset-workspace').addEventListener('click', () => {
-    if (!window.confirm('بدء مساحة جديدة؟ ستُمسح نتائج الجلسة الحالية من الصفحة.')) return;
+  function resetWorkspace() {
     ['description','clarifications','ddl','review-ddl','analysis-json','api-key'].forEach(id=>$(id).value='');
     $('template').value=''; $('template-description').textContent='اختر قالباً لإدراج SQL جاهز قابل للتعديل.';
+    $('sql-file').value=''; $('sql-upload-block').dataset.state='empty'; $('file-name').textContent='لم يتم اختيار ملف';
     state.mode='sql'; state.sourceMode='combined'; state.analysis=null; state.metadata=null; state.schema=null; state.ddl='';
     state.generationRules={}; state.compilation=null; state.approved=false; state.aiAnalysis=null; state.aiMetadata=null;
     state.generation=null; state.validation=null; state.validationDetails=[]; state.validationSearch=''; state.validationStatus='all';
     state.issues=[]; state.metrics=null; state.overallStatus=null; state.templateRules={};
     $('validation-search').value=''; $('validation-status-filter').value='all'; $('schema-table-inspector').hidden=true; setSourceMode('combined');
     updateDDLSize(); updateDashboard(); setPage('dashboard'); toast('تم إنشاء مساحة عمل جديدة.', true);
+  }
+
+  const resetDialog = $('reset-confirm-dialog');
+  $('reset-workspace').addEventListener('click', () => {
+    if (typeof resetDialog.showModal === 'function') {
+      resetDialog.showModal();
+      $('cancel-reset').focus();
+    } else if (window.confirm('بدء مساحة جديدة؟ ستُمسح نتائج الجلسة الحالية من الصفحة.')) resetWorkspace();
   });
+  $('cancel-reset').addEventListener('click', () => resetDialog.close());
+  $('confirm-reset').addEventListener('click', () => { resetDialog.close(); resetWorkspace(); });
+  resetDialog.addEventListener('click', event => { if (event.target === resetDialog) resetDialog.close(); });
 
   loadMetadata();
   updateDashboard();

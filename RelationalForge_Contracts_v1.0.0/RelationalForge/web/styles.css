@@ -752,3 +752,45 @@ textarea.code-editor{
 @media(max-width:760px){.theme-toggle{min-width:104px;min-height:37px;height:37px;padding-inline:9px;gap:7px}.theme-toggle-label{font-size:10px}.file-dropzone{min-height:82px;padding:13px;gap:11px}}
 @media(max-width:520px){.theme-toggle{min-width:98px;min-height:35px;height:35px;padding-inline:8px;gap:6px}.theme-toggle-label{font-size:9px}.welcome-theme-toggle{min-width:98px}.file-dropzone{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px 11px}.file-upload-icon{width:38px;height:38px;border-radius:10px}.file-dropzone-action{grid-column:2;justify-self:start;min-height:32px}.file-upload-footer{align-items:flex-start;flex-direction:column;gap:4px}.file-upload-selected{max-width:100%}}
 @media(max-width:365px){.theme-toggle{min-width:90px;padding-inline:6px}.theme-toggle-label{font-size:8px}.welcome-start-button{font-size:8px}}
+
+/* RelationalForge · form, table, tab and dialog UX refinement */
+.workspace-card label:not(.choice-row):not(.file-dropzone){margin-bottom:8px;color:var(--muted-strong);font-size:11px;line-height:1.65;font-weight:650}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select{min-height:40px;border-radius:9px;background:var(--surface);font-size:12px}
+textarea:not(.code-editor){border-radius:9px;font-size:12px;line-height:1.9}
+#api-key{direction:ltr;text-align:left;unicode-bidi:isolate;letter-spacing:.025em}
+input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;color:var(--muted);background:var(--surface-muted);opacity:.72}
+.custom-check input:focus-visible+i{outline:3px solid var(--focus-ring);outline-offset:3px}
+input[type=range]:focus-visible{outline:3px solid var(--focus-ring);outline-offset:5px;border-radius:999px}
+.ai-settings summary:hover,.json-details summary:hover{color:var(--accent)}
+.ai-settings summary:focus-visible,.json-details summary:focus-visible{border-radius:7px;outline:3px solid var(--focus-ring);outline-offset:3px}
+.review-tabs{scroll-behavior:smooth;overscroll-behavior-inline:contain}
+.review-tab{min-width:max-content;transition:background .15s,border-color .15s,color .15s}
+.review-tab[aria-selected=true]{font-weight:750}
+.review-tab:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+.review-tab-panel[aria-hidden=true]{display:none}
+.review-tab-panel[aria-hidden=false]{display:block}
+.table-scroll{max-width:100%;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.table-scroll:focus-visible{outline:3px solid var(--focus-ring);outline-offset:3px}
+.data-table{font-size:10px}
+.data-table th{z-index:1;padding:12px 11px;font-size:9px;line-height:1.5;white-space:nowrap}
+.data-table td{padding:10px 11px;font-size:10px;line-height:1.75;vertical-align:top}
+.data-table tbody tr:last-child td{border-bottom:0}
+.data-table tbody tr:focus-within{background:var(--accent-soft)}
+.data-table caption.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+button[aria-busy=true]{cursor:progress;opacity:.86;pointer-events:none}
+button[aria-busy=true]::before{content:"";width:13px;height:13px;flex:0 0 13px;border:2px solid currentColor;border-left-color:transparent;border-radius:50%;animation:relationalforge-spin .7s linear infinite}
+@keyframes relationalforge-spin{to{transform:rotate(360deg)}}
+.confirm-dialog{width:min(440px,calc(100vw - 32px));max-width:440px;padding:0;border:1px solid var(--line-strong);border-radius:17px;background:var(--surface);color:var(--ink);box-shadow:0 24px 70px rgba(3,10,24,.28)}
+.confirm-dialog::backdrop{background:rgba(6,13,25,.56);backdrop-filter:blur(4px)}
+.confirm-dialog-body{padding:25px 25px 20px}
+.confirm-dialog-icon{width:44px;height:44px;display:grid;place-items:center;margin-bottom:17px;border:1px solid color-mix(in srgb,var(--orange) 24%,var(--line));border-radius:13px;background:var(--warning-soft);color:var(--orange)}
+.confirm-dialog-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.confirm-dialog .card-overline{display:block;color:var(--muted);font:700 9px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em}
+.confirm-dialog h2{margin:7px 0 8px;color:var(--ink);font-size:19px;line-height:1.55;font-weight:800}
+.confirm-dialog p{margin:0;color:var(--muted-strong);font-size:12px;line-height:1.9}
+.confirm-dialog-actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:9px;padding:14px 25px 20px;border-top:1px solid var(--line);background:var(--surface-soft)}
+.confirm-dialog-actions .button{min-height:40px}
+.confirm-dialog-actions #confirm-reset{background:var(--orange);color:#fff;border-color:transparent}
+.confirm-dialog-actions #confirm-reset:hover{filter:brightness(1.04)}
+@media(max-width:520px){.confirm-dialog-body{padding:21px 19px 17px}.confirm-dialog-actions{padding:12px 19px 17px}.confirm-dialog-actions .button{flex:1 1 100%}.data-table th,.data-table td{padding:9px}}
+@media(prefers-reduced-motion:reduce){.review-tabs{scroll-behavior:auto}button[aria-busy=true]::before{animation:none}}
