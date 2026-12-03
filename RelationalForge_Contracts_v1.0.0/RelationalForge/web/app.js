@@ -33,7 +33,6 @@
       check:'<path d="m5 12 4.2 4.2L19 6.5"/>',
       alert:'<path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
       loader:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/>'
-'
     };
     return '<svg class="ui-icon" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true" focusable="false">' + (paths[name] || paths.info) + '</svg>';
   }
